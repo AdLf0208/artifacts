@@ -10,13 +10,18 @@
 # maintainer approves publishing (campaign ARCHITECTURE.md §8).
 id = "artifacts"
 name = "Artifacts"
-version = "0.2.1"
-description = """Three artifacts of the original mod's wearable set, worn in the off hand:
-Bunny Hoppers grant jump strength, safe fall distance and the fall-damage multiplier, Feral Claws
-grant attack speed, and the Shock Pendant cancels lightning damage. A right click moves an artifact
-into the empty off hand, the one worn slot the API exposes; an artifact merely carried in the
-inventory grants nothing. The remaining artifacts, the worn-slot registry and the Mimic are not
-ported yet."""
+version = "0.2.30"
+description = """Twenty artifacts of the original mod's wearable set, worn in the off hand:
+attribute artifacts (Bunny Hoppers, Feral Claws, Crystal Heart, Power Glove, Pocket Piston,
+Steadfast Spikes, Digging Claws, Cloud in a Bottle, Charm of Shrinking, Charm of Sinking), effect
+artifacts (Night Vision Goggles, Scarf of Invisibility, Snorkel, Antidote Vessel, Obsidian Skull,
+Panic Necklace), the Shock Pendant's lightning immunity and retaliation, the Flame Pendant's
+retaliation that ignites the attacker and grants fire resistance, the Vampiric Glove, which
+absorbs health from landed melee hits, the Pickaxe Heater, which smelts mined ores' drops, and
+the Rooted Boots, which replenish hunger while worn on grass.
+A right click moves an artifact into the empty off hand,
+the one worn slot the API exposes; an artifact merely carried in the inventory grants nothing.
+The remaining artifacts, the worn-slot registry and the Mimic are not ported yet."""
 authors = ["Wouter Pauwels", "AdLf0208"]
 # The content API: exact and checked. This package ships carried content (the three
 # artifact items) beside its code, so the capability is a real claim.
@@ -28,5 +33,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0b14f8acfd97fa2c750e42795249dcc981178ca4"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

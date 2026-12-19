@@ -4,6 +4,7 @@
   "rarity": "rare",
   "components": {
     "!minecraft:cooking_fuel": {},
+    "minecraft:max_damage": 200,
     "minecraft:damage_resistant": {
       "types": "#minecraft:is_fire"
     }

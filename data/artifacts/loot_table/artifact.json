@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:empty",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "condition": {
+            "type": "artifacts:config_value",
+            "value": "items.shock_pendant.generateAsLoot"
+          },
+          "value": "artifacts:items/shock_pendant",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "condition": {
+            "type": "artifacts:config_value",
+            "value": "items.feral_claws.generateAsLoot"
+          },
+          "value": "artifacts:items/feral_claws",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "condition": {
+            "type": "artifacts:config_value",
+            "value": "items.bunny_hoppers.generateAsLoot"
+          },
+          "value": "artifacts:items/bunny_hoppers",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "condition": {
+            "type": "artifacts:config_value",
+            "value": "items.everlasting_beef.generateAsLoot"
+          },
+          "value": "artifacts:items/everlasting_beef",
+          "weight": 2
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "artifacts:artifact"
+}
