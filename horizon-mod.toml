@@ -10,13 +10,40 @@
 # maintainer approves publishing (campaign ARCHITECTURE.md §8).
 id = "artifacts"
 name = "Artifacts"
-version = "0.2.1"
-description = """Three artifacts of the original mod's wearable set, worn in the off hand:
-Bunny Hoppers grant jump strength, safe fall distance and the fall-damage multiplier, Feral Claws
-grant attack speed, and the Shock Pendant cancels lightning damage. A right click moves an artifact
-into the empty off hand, the one worn slot the API exposes; an artifact merely carried in the
-inventory grants nothing. The remaining artifacts, the worn-slot registry and the Mimic are not
-ported yet."""
+version = "0.2.58"
+description = """Twenty-eight artifacts of the original mod's wearable set, worn in the off hand:
+attribute artifacts (Bunny Hoppers, Feral Claws, Crystal Heart, Power Glove, Pocket Piston,
+Steadfast Spikes, Digging Claws, Cloud in a Bottle, Charm of Shrinking, Charm of Sinking), effect
+artifacts (Night Vision Goggles, Scarf of Invisibility, Snorkel, Antidote Vessel, Obsidian Skull,
+Panic Necklace), the Shock Pendant's lightning immunity and retaliation, the Flame Pendant's
+retaliation that ignites the attacker and grants fire resistance and wears one point of its 120
+durability per activation, the Thorn Pendant's retaliation
+that damages the attacker and wears one point of its 150 durability per retaliation, the Obsidian
+Skull's fire resistance that wears one point of its 60 durability per fire hit, the Panic
+Necklace's speed after any damage that wears one point of its 500 durability per hit, the Vampiric Glove, which
+absorbs health from landed melee hits and wears one point of its 120 durability per absorption, the Crystal
+Heart, whose +10 max health wears one point of its 600 durability per hurt, the Pickaxe Heater, which smelts mined ores' drops and wears one point of its 256 durability per ore mined,
+the Rooted Boots, which replenish hunger while worn on grass, the Chorus Totem, which
+replaces a fatal hit with a random teleport and a heal, the Strider Shoes, which
+cancel hot floor damage, and the Fire Gauntlet, which ignites attacked entities and wears one
+point of its 1500 durability per landed melee attack,
+and the Withered Bracelet, which withers attacked entities, and the Lucky Scarf, which
+raises the fortune level mined blocks read and wears one point of its 256 durability per ore
+mined, and the Superstitious Hat, which raises the
+looting level an entity's loot table reads for its attacker, and the Warp Drive, which keeps
+a thrown ender pearl, pays hunger instead and nullifies the pearl's teleport damage, and the
+Umbrella, whose shield blocks a hit while it is worn, whose glide resets the fall distance
+while it is held upright, and whose main-hand weapon modifiers raise attack damage and attack speed
+while it is held, and whose spear attack range and damage type are carried as item components, and
+whose 672 durability wears one point per landed attack through its carried weapon component, and
+whose blocked hits wear it by one point plus the damage they stopped, and the Onion Ring, which is
+edible, grants Haste for every food point a finished food restores, and wears one point of its 640
+durability per application, and the Warp Drive's 128 durability, worn one point per kept ender
+pearl until the drive breaks.
+
+A right click moves an artifact into the empty off hand,
+the one worn slot the API exposes; an artifact merely carried in the inventory grants nothing.
+The remaining artifacts, the worn-slot registry and the Mimic are not ported yet."""
 authors = ["Wouter Pauwels", "AdLf0208"]
 # The content API: exact and checked. This package ships carried content (the three
 # artifact items) beside its code, so the capability is a real claim.
@@ -27,6 +54,6 @@ side = "both"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-horizon = "0b14f8acfd97fa2c750e42795249dcc981178ca4"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+game = "26.4.1"
+horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"

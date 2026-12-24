@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "max": 64,
+              "min": 16
+            }
+          },
+          "name": "minecraft:cobblestone"
+        },
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "max": 64,
+              "min": 16
+            }
+          },
+          "name": "minecraft:cobbled_deepslate"
+        }
+      ],
+      "rolls": 3
+    }
+  ],
+  "random_sequence": "artifacts:chests/campsite_barrel/cobblestone"
+}

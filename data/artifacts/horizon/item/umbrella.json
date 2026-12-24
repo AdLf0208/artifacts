@@ -1,0 +1,25 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 1,
+  "rarity": "rare",
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:max_damage": 672,
+    "minecraft:damage": 0,
+    "minecraft:weapon": {
+      "item_damage_per_attack": 1
+    },
+    "minecraft:damage_resistant": {
+      "types": "#minecraft:is_fire"
+    },
+    "minecraft:attack_range": {
+      "min_reach": 0.0,
+      "max_reach": 3.5,
+      "min_creative_reach": 0.0,
+      "max_creative_reach": 5.5,
+      "hitbox_margin": 0.25,
+      "mob_factor": 0.5
+    },
+    "minecraft:damage_type": "minecraft:spear"
+  }
+}

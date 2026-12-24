@@ -1,0 +1,13 @@
+{
+  "template": "minecraft:stick",
+  "max_stack_size": 1,
+  "rarity": "rare",
+  "components": {
+    "!minecraft:cooking_fuel": {},
+    "minecraft:max_damage": 450,
+    "minecraft:damage": 0,
+    "minecraft:damage_resistant": {
+      "types": "#minecraft:is_fire"
+    }
+  }
+}

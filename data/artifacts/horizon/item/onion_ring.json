@@ -1,0 +1,17 @@
+{
+  "template": "minecraft:apple",
+  "max_stack_size": 1,
+  "rarity": "rare",
+  "components": {
+    "!minecraft:compostable": {},
+    "minecraft:max_damage": 640,
+    "minecraft:damage": 0,
+    "minecraft:food": {
+      "nutrition": 2,
+      "saturation": 0.0
+    },
+    "minecraft:consumable": {
+      "consume_seconds": 1.6
+    }
+  }
+}
