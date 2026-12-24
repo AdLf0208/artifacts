@@ -3818,6 +3818,87 @@ ctl command "kill @e[type=minecraft:cow]" >/dev/null 2>&1 || true
 clear_all
 ctl wait 4
 
+echo "== Superstitious Hat: each kill wears the worn hat 1/300 =="
+# 26.3 ItemConfigs.java:1020-1031, 1374-1386: SuperstitiousHat.durability is a
+# KillBasedDurabilityCategory(300) whose damagePerKill defaults to 1;
+# ModItems.java:193-199 attaches damageOnKill(1), a DamageOnAttack(1, false,
+# true, empty) applied by ArtifactHooks.damageItemsWhenAttacking on the killing
+# blow. The carried hat in the inventory is untouched; the worn off-hand stack
+# wears one point per kill and breaks at 300. The in-game kill here uses an
+# unenchanted iron sword against a summoned NoAI cow (no Looting on the weapon).
+hat_kill_cow() { # LABEL — kill one summoned cow with unenchanted sword swings
+    local i err cow_id
+    ctl command "kill @e[type=minecraft:cow]" >/dev/null 2>&1 || true
+    ctl wait 25
+    ctl command "summon minecraft:cow 2.5 201 0.5 {NoAI:1b}" >/dev/null
+    ctl command "tp @s 0.5 201 0.5" >/dev/null
+    ctl wait 5
+    for i in 1 2 3 4 5; do
+        cow_id=$(ctl entities 6 cow 2>/dev/null | jq -r '[.entities[] | select(.type == "minecraft:cow" and .health > 0) | .id] | first // empty')
+        [ -n "$cow_id" ] || return 0
+        if err=$(ctl attack "$cow_id" 2>&1); then
+            ctl wait 18
+        else
+            echo "attack $i failed: $err"
+            ctl wait 10
+        fi
+    done
+    cow_id=$(ctl entities 6 cow 2>/dev/null | jq -r '[.entities[] | select(.type == "minecraft:cow" and .health > 0) | .id] | first // empty')
+    [ -z "$cow_id" ] || fail "$1: the cow survived 5 unenchanted sword swings"
+}
+ctl command "tp @s 0.5 201 0.5" >/dev/null
+clear_all
+ctl give artifacts:superstitious_hat 1 >/dev/null || fail "cannot give the carried hat"
+ctl give minecraft:iron_sword 1 >/dev/null || fail "cannot give the unenchanted sword"
+ctl wait 4
+hold_item minecraft:iron_sword
+hat_kill_cow "carried hat"
+carried_hat_damage=$(ctl inventory | jq -r --arg i artifacts:superstitious_hat '[.hotbar[], .main[]] | map(select(.item == $i)) | first | .damage // 0')
+echo "carried hat after the kill: damage $carried_hat_damage/300"
+[ "$carried_hat_damage" = 0 ] \
+    || fail "a merely carried hat wore on a kill: $carried_hat_damage/300"
+wear artifacts:superstitious_hat
+ctl give minecraft:iron_sword 1 >/dev/null || fail "cannot give the unenchanted sword"
+ctl wait 4
+hold_item minecraft:iron_sword
+[ "$(offhand_max)" = 300 ] \
+    || fail "expected the worn hat at max_damage 300, got $(offhand_max)"
+[ "$(offhand_damage)" = 0 ] \
+    || fail "setup: the freshly worn hat was already worn: $(ctl inventory | jq -rc '.offhand')"
+hat_kill_cow "worn hat"
+hat_damage=$(offhand_damage)
+echo "worn hat after the kill: offhand damage $hat_damage/300"
+if [ "$MODE" = control ]; then
+    [ "$hat_damage" = 0 ] || fail "control: the disabled hat wore on a kill: $hat_damage/300"
+    echo "control: the worn hat is off, no wear"
+elif [ "$SELFTEST" = 1 ]; then
+    [ "$hat_damage" = 0 ] \
+        || fail "selftest: the superstitious hat wear is asserted absent (selftest, must fail): observed damage $hat_damage/300"
+else
+    [ "$hat_damage" = 1 ] \
+        || fail "expected the worn hat at damage 1/300 after one kill, got $(ctl inventory | jq -rc '.offhand')"
+    echo "worn hat: offhand '$(ctl inventory | jq -rc '.offhand')'"
+    ctl screenshot "$SHOT_DIR/superstitious-hat-wear.png" \
+        || fail "the screenshot leg captured no frame (offscreen)"
+    echo "screenshot: superstitious-hat-wear.png (the worn hat at damage 1/300 after a cow kill)"
+    # Breakage edge: a hat at 299 breaks on its next kill, emptying the off hand
+    # (never a spent 300/300 hat), the direct server write.
+    clear_all
+    ctl command "item replace entity @s weapon.offhand with artifacts:superstitious_hat[minecraft:damage=299] 1" >/dev/null
+    ctl give minecraft:iron_sword 1 >/dev/null || fail "cannot give the unenchanted sword"
+    ctl wait 4
+    hold_item minecraft:iron_sword
+    [ "$(offhand_damage)" = 299 ] \
+        || fail "setup: expected the worn hat at damage 299/300, got $(ctl inventory | jq -rc '.offhand')"
+    hat_kill_cow "hat at 299"
+    [ -z "$(offhand_item)" ] \
+        || fail "the kill at hat damage 299 did not break it: $(ctl inventory | jq -rc '.offhand')"
+    echo "kill at hat damage 299: offhand '$(ctl inventory | jq -rc '.offhand')'"
+fi
+ctl command "kill @e[type=minecraft:cow]" >/dev/null 2>&1 || true
+clear_all
+ctl wait 4
+
 echo "== Warp Drive: the pearl's own damage type is cancelled while worn =="
 # The exact health reads below need no natural healing during the 22-tick
 # waits: with food 20 the player regenerates 1 HP per 10 ticks, so a 5-damage

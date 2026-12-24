@@ -10,7 +10,7 @@
 # maintainer approves publishing (campaign ARCHITECTURE.md §8).
 id = "artifacts"
 name = "Artifacts"
-version = "0.2.59"
+version = "0.2.60"
 description = """Twenty-eight artifacts of the original mod's wearable set, worn in the off hand:
 attribute artifacts (Bunny Hoppers, Feral Claws, Crystal Heart, Power Glove, Pocket Piston,
 Steadfast Spikes, Digging Claws, Cloud in a Bottle, Charm of Shrinking, Charm of Sinking), effect
@@ -30,7 +30,8 @@ point of its 1500 durability per landed melee attack,
 and the Withered Bracelet, which withers attacked entities, and the Lucky Scarf, which
 raises the fortune level mined blocks read and wears one point of its 256 durability per ore
 mined, and the Superstitious Hat, which raises the
-looting level an entity's loot table reads for its attacker, and the Warp Drive, which keeps
+looting level an entity's loot table reads for its attacker and wears one point of its 300
+durability per kill, breaking at 300, and the Warp Drive, which keeps
 a thrown ender pearl, pays hunger instead and nullifies the pearl's teleport damage, and the
 Umbrella, whose shield blocks a hit while it is worn, whose glide resets the fall distance
 while it is held upright, and whose main-hand weapon modifiers raise attack damage and attack speed

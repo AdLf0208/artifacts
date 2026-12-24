@@ -2335,6 +2335,30 @@ pub fn rooted_boots_breaks_after_wear(current: u32, wear: u32) -> bool {
     current.saturating_add(wear) >= ROOTED_BOOTS_MAX_DAMAGE
 }
 
+/// The Superstitious Hat's maximum durability (`ItemConfigs.SuperstitiousHat.durability`,
+/// `KillBasedDurabilityCategory(300)`, 26.3 branch).
+pub const SUPERSTITIOUS_HAT_MAX_DAMAGE: u32 = 300;
+/// The Superstitious Hat's wear per kill
+/// (`ItemConfigs.SuperstitiousHat.durability.damagePerKill`, default 1).
+pub const SUPERSTITIOUS_HAT_DAMAGE_PER_KILL: u32 = 1;
+
+/// The worn off-hand stack's damage after a kill, saturating at
+/// [`SUPERSTITIOUS_HAT_MAX_DAMAGE`] (`ArtifactHooks.damageItemsWhenAttacking` calls
+/// `slot.hurtAndBreak(component.itemDamage().get())` on the killing blow).
+#[must_use]
+pub fn superstitious_hat_damage_after_wear(current: u32, wear: u32) -> u32 {
+    current
+        .saturating_add(wear)
+        .min(SUPERSTITIOUS_HAT_MAX_DAMAGE)
+}
+
+/// Whether a kill wears the worn stack to its break point
+/// (`ItemStack.hurtAndBreak` empties the slot at max damage).
+#[must_use]
+pub fn superstitious_hat_breaks_after_wear(current: u32, wear: u32) -> bool {
+    current.saturating_add(wear) >= SUPERSTITIOUS_HAT_MAX_DAMAGE
+}
+
 /// The Chorus Totem's restored health default
 /// (`ItemConfigs.ChorusTotem.healthRestored`).
 pub const CHORUS_TOTEM_HEALTH_RESTORED_DEFAULT: i32 = 9;
@@ -5898,6 +5922,39 @@ mod tests {
             "399 + 1 reaches max damage 400"
         );
         assert!(rooted_boots_breaks_after_wear(400, 1));
+    }
+
+    #[test]
+    fn superstitious_hat_wear_matches_upstream() {
+        // 26.3 ItemConfigs.java:1020-1031, 1374-1386: SuperstitiousHat.durability
+        // is a KillBasedDurabilityCategory(300) whose damagePerKill defaults to 1.
+        // ModItems.java:193-199 attaches damageOnKill(1), which is a
+        // DamageOnAttack(1, false, true, empty): every equipped stack carrying it
+        // takes one point on the killing blow, and breaks at 300. The port's one
+        // worn slot is the off hand; the glue empties that slot at the break point.
+        assert_eq!(SUPERSTITIOUS_HAT_MAX_DAMAGE, 300);
+        assert_eq!(SUPERSTITIOUS_HAT_DAMAGE_PER_KILL, 1);
+        assert_eq!(
+            superstitious_hat_damage_after_wear(0, SUPERSTITIOUS_HAT_DAMAGE_PER_KILL),
+            1,
+            "one kill wears one point"
+        );
+        assert_eq!(superstitious_hat_damage_after_wear(5, 1), 6);
+        assert_eq!(superstitious_hat_damage_after_wear(299, 1), 300);
+        assert_eq!(
+            superstitious_hat_damage_after_wear(299, 3),
+            300,
+            "saturates at max damage"
+        );
+        assert!(
+            !superstitious_hat_breaks_after_wear(298, 1),
+            "298 + 1 = 299 still has a point left"
+        );
+        assert!(
+            superstitious_hat_breaks_after_wear(299, 1),
+            "299 + 1 reaches max damage 300"
+        );
+        assert!(superstitious_hat_breaks_after_wear(300, 1));
     }
 
     #[test]

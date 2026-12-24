@@ -1,11 +1,11 @@
-# Package receipt — artifacts 0.2.59
+# Package receipt — artifacts 0.2.60
 
 | field | value |
 |---|---|
-| version | `0.2.59` |
+| version | `0.2.60` |
 | file | `artifacts.hmod` |
-| bytes | 173,555 |
-| sha256 | `1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0` |
+| bytes | 174,465 |
+| sha256 | `6ec077ce5faeedcfbac301fec75d5396d7ca59123ee017a5f4938ec76e39c882` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `ee172b7b26ebc080a62d0914363e5e3c4de68c84` |

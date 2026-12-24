@@ -189,7 +189,8 @@ repository**:
    Skull's fire wear (60) landed in 0.2.51 (1 per fire hit,
    breaks at 60), and the Vampiric Glove's (120, 1 per absorption) landed in
    0.2.53 (breaks at 120). The Withered Bracelet's wear (450, 1 per wither
-   application) landed in 0.2.55 (breaks at 450).
+   application) landed in 0.2.55 (breaks at 450), and the Superstitious Hat's
+   wear (300, 1 per kill) landed in 0.2.60 (breaks at 300).
 4. **No cooldowns (except the everlasting foods, 0.2.4).** The everlasting
    foods go on their 15 s use cooldown after being eaten. The Shock Pendant's
    cancel has **no cooldown upstream** (audit-closed 0.2.6): the cancel is
@@ -596,6 +597,7 @@ one-tick damage-cache blind spot (A12).
 | `artifacts:pickaxe_heater` - smelting experience, broken model variant | not carried | the `block_drops` host has no level random for the fractional experience and there is no wear-state model surface (deviation 3); the 0.2.29/0.2.57 sections record it |
 | `artifacts:rooted_boots` - one food point (+ 1 saturation) per interval while worn on `#artifacts:rooted_boots_grass`, gated by on-ground and needs-food | tested (0.2.30) | e2e "Rooted Boots" (GH run 50538680586): carried 13 -> 13, worn +5 in 100 ticks (1 s config), full food stays 20, stone floor 14 -> 14; unit `rooted_boots_replenishes_hunger_matches_upstream` |
 | `artifacts:rooted_boots` - wear (400, 1 per food point restored, breaks at 400) | tested (0.2.59) | e2e "Rooted Boots: each replenished food point wears the worn boots 1/400" (GH run 51669314001): carried boots 0/400 untouched, worn boots damage 1/400 (`durability_left 399`, slot 564) with food 7 -> 8, stone floor still 1/400, the replenish at 399 empties the off hand `{"item":null,"slot":564}` with food 2 -> 3; unit `rooted_boots_wear_matches_upstream` |
+| `artifacts:superstitious_hat` - wear (300, 1 per kill, breaks at 300) | tested (0.2.60) | e2e "Superstitious Hat: each kill wears the worn hat 1/300" (GH run 51683505865): carried hat 0/300 untouched, worn hat damage 1/300 (`durability_left 299`, slot 564) after an unenchanted-sword cow kill, the kill at 299 empties the off hand `{"item":null,"slot":564}`; unit `superstitious_hat_wear_matches_upstream` |
 | `artifacts:rooted_boots` - eat sound, post-eating plant growth, broken model variant | not carried | no audio readback and no wear-state model surface (deviation 3); the 0.2.30 section records it |
 | `artifacts:chorus_totem` - a fatal hit is replaced (bypassing sources excepted): health 1 + `healthRestored`, all effects cleared, random teleport (32 diameter, up to 16 attempts), the totem consumed | tested (0.2.31) | e2e "Chorus Totem" (GH run 50551189166): carried killed, worn survived at 10.0 with effects cleared and the position changed, totem consumed; unit `chorus_totem_protects_a_fatal_hit` |
 | `artifacts:chorus_totem` - the teleport sound and the directional particles, the totem-use statistic/advancement/vibration, the wearable renderer | not carried | no audio readback (0.2.10 precedent) and no particle readback; client renderer out of the slice's scope; the 0.2.31 section records it |
@@ -3189,10 +3191,11 @@ Default `PASS` + `EXIT:0` (the summary ends "…and the worn Superstitious Hat r
 |---|---|
 | `superstitious_hat` item (id, model, texture, lang, creative tab) | tested: giveable in e2e (`giveable: artifacts:superstitious_hat x1`), `worn: artifacts:superstitious_hat` through the mod's own right click |
 | the looting rule on entity loot | tested: carried max per roll 2 vs worn max 93 over 8 cow-table rolls (unit test covers the default bonus 1) |
-| wear (300, 1 per kill) and the broken model variant | not ported (no wear state, deviation 3) |
+| wear (300, 1 per kill) | tested in 0.2.60 (see the coverage table above; unit `superstitious_hat_wear_matches_upstream`) |
+| the broken model variant | not ported (no wear-state model surface, deviation 3) |
 | the hat's other `EnchantmentLevelModifier` entries (fortune, lure, luck of the sea) | not ported: this artifact carries looting only (the Lucky Scarf carries fortune; `anglers_hat` is blocked on a per-fisher read) |
 
-**Gaps.** The wear (300, 1 per kill) and the broken model variant are not carried (no wear state, deviation 3). The hat's rule is keyed on the entity loot's `attacker` and the cached off-hand loadout, the one worn slot this pin exposes (deviation 1). `anglers_hat` (LotS + Lure) stays blocked on a per-fisher read at this pin; `onion_ring` needs the restored food points.
+**Gaps.** The wear (300, 1 per kill) landed in 0.2.60 on the `mob_died` hook; the broken model variant stays not carried (no wear-state model surface, deviation 3). The hat's rule is keyed on the entity loot's `attacker` and the cached off-hand loadout, the one worn slot this pin exposes (deviation 1). `anglers_hat` (LotS + Lure) stays blocked on a per-fisher read at this pin; `onion_ring` needs the restored food points.
 
 ## Next slice
 
@@ -4483,3 +4486,118 @@ Default `PASS` + `EXIT:0`. Inverted SELFTEST `FAIL: selftest: the feature chest 
 - **Family:** the Rooted Boots' wear - upstream's `DurabilityCategory(400)` worn by `damagePerFoodPoint` (1 per food point replenished; `ModItems.java:637-649`, `ItemConfigs.java:796-812`, `ReplenishHungerOnGrass.Ticker.wornTick` calls `slot.hurtAndBreak(itemDamage)`). The gap line is the 0.2.30 coverage row "`artifacts:rooted_boots` - eat sound, post-eating plant growth, wear (400, 1 per point), broken model variant | not carried".
 - **Why it fits the tier:** the replenish half is already proved in game (0.2.30, food 11 -> 16 on grass), the grass-block tick is a deterministic action, and the off-hand wear write is proved ten times (0.2.48-0.2.57). One pure damage rule, one write in the existing `player_tick_post` boots branch, no new hook.
 - **In-game assertion:** wear the Rooted Boots, drain food to 13 and stand on a grass block for one 1 s interval (the harness pins `hunger_replenishing_duration = 1`): `ctl inventory` offhand reads `damage` 1/400 and the food rose; a carried pair is untouched; a stone floor wears nothing; at damage 399 the next replenish empties the off hand (broken); `SELFTEST=1` inverts the damage read to `EXIT:1`.
+
+## 0.2.59 - Rooted Boots: one point of wear per replenished food point (rootedbootswear, 2026-12-24)
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 27 frame(s), sha256 bf0a9bcc9d5b49da195b24c28b13bf74b6a975fc55f15080d07c14dc21a4eb67 2f5ba5a87e71560f94cce9c4cf393944d38a73390dcdcd44404d9d83a8971f17 e0efde3f821fe2c48cb4d08bba42dab196934aa0b7db4831008eb9850b5353b0 a1848e8bc4a833e4732cdfc3333484f993f07ee49611e30ee408621af67b5f4a 1e6faa0214150963c2c0b160bb2bb53ca21362af219d4013655bb0e212edd420 68fb412a88c67e0b3a57c7217b8465aecd1fc922c9c25de9ac06180d9c8c90a4 637730c8a10202ad8a400750698859a50afe709728f0d9763d3fc5fc64089b33 e5fd2c0f31bb860d18e20d94ef083c7cc65fff678ad345f1caf309a0b775cbb5 0ede42a8d9e7c9aab6b9e023c304c683aecad4bdc2f6b48996bf6236b9da9d5a 908064695653477e1c25053893d43f8f5a4fa261cd1bac11f29dd4cc03ea2793 339a36166133557abb25f9632264fd2d3ac20532c889e2749cfd376d8c3dfeb1 b4903bca0af7f7b2cea76bfc35426e5e6233c40ff4b74ec1c9705f243c735ced eb305174bfe52ee9142659d7fa014d6f802b871090ef183f027f70adedec6ffe 3a5abdfc57ae7981c4ad83aa4d429f7fcf4b3e01e35162a1cc74fd782c9f8216 de38e70bcbdc01ba2a1c0a92f4070d531619327441a45a36ad352f2a5234f2d5 2ef0e8802ffdb4a50521c23baaacc43e77745ad305a8f4bab87a48296554dfd5 f67665d1db1ccba9514bdfff6dba6903d403e12deb6c2913acc328216107e1d5 d7e478f177598fc06b22d69200def58b813e01180fd4aa6e3e2e19471db4b8c4 26e95cc8ef7269c9d5071b455b55accc8176ae0de8f26f4629e77b73a9fb233b e03c81135ea6bbe4856ea3727978e35784c718d04c1cec61e8cbf46e5670417c f5802928755f0f397abd0dd77580639080097b36c6ac9a3f8d7dd77f51df3613 e63238ca141c0e66d26367c3afac756585f3118e4ec5bc0593c4a56215188113 fd8dae2d58de58cb577fde4535c1326075d69a59b4917d5097c146b1b01b77bf 813016eea3a0593c4c8d5b265db0fc956d1ab29c75cdde7901e1f758e5d3be13 9a84b4a61981c4ca3c637f16c1e8395c0b45b8387f5d54060d2624f75f6f082e 7b6c488ad31ceb20d41ad8d190c901cdeaebd8ef9f7885e407e9a8f579575d0b 1651a08b51836e450570246a0120eaaee4f3da7b83838e700c218c4a6b4813f3, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; push-triggered workflow run 51669314001 on test/github-actions-artifacts); single backend: no other backend tried
+
+**Gate.** Log: `ports/_shared/evidence/artifacts-topup/gate-0.2.59.log`. Scoped goal quoted verbatim from the 0.2.58 notes tail `## Next slice` (the Rooted Boots' wear), with the gap line "the 0.2.30 coverage row '`artifacts:rooted_boots` - eat sound, post-eating plant growth, wear (400, 1 per point), broken model variant | not carried'". `licence-gate.py artifacts` exit 0 (`MIT status=ported -> dispatchable`); `dispatch-gate.py artifacts` exit 0 (`registry -> OURS on main: publish an Update, never an Add`); `precheck-mod.py artifacts` exit 3 (continuation slice). Registry `main` head re-read 2026-12-24 with `gh`: **0.2.58** (sha256 `877e4cbcf2a6afa6776d8968eb773411e9c509fcb00363e9a726df0e31e089a1`, matching the delivered package), no open `submit/artifacts-*` PR -> **0.2.59 verified unused**. The manifest was already at `ee172b7`/game 26.4.1, so no re-cut was needed; 0.2.58 -> 0.2.59 was the one bump, justified by landed product.
+
+**The artifact, re-derived from the 26.3 branch `14802e85` (MIT).** `ItemConfigs.java:796-825`: `RootedBoots.durability` is a `DurabilityCategory(20 * 20 = 400)` (:822-824) whose `damagePerFoodPoint` defaults to 1 (:818-820). `ModItems.java:636-649` passes it to `ReplenishHungerOnGrass`; `ReplenishHungerOnGrass.java:45-61` `Ticker.wornTick` calls `player.getFoodData().eat(1, 0.5F)`, `PostEatingEffect.applyEffects`, `PlaySoundAtPlayerPacket.sendSound` and `slot.hurtAndBreak(ability.itemDamage.get())` on the interval (`tickCount % (max(1, duration) * 20) == 0`) while on `#artifacts:rooted_boots_grass`. One point of wear per replenished food point, max 400, break at 400.
+
+**Pin surfaces (ee172b7).** The existing `Hooks::player_tick_post` boots branch, `LivingRef::equipment`/`set_equipment`, `ItemStack::damage`/`set_damage`. No new hook.
+
+**Design.** `runtime::ROOTED_BOOTS_MAX_DAMAGE` (400), `ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT` (1), `rooted_boots_damage_after_wear` (saturating at 400), `rooted_boots_breaks_after_wear`, plus unit `rooted_boots_wear_matches_upstream`. Glue: `apply_rooted_boots` takes `ids: &Ids` and after `set_food_level`/`set_saturation` reads the worn off-hand stack; when it is the boots, it wears one point or empties the slot at the break point (never a spent 400/400 pair). `data/artifacts/horizon/item/rooted_boots.json` gains `minecraft:max_damage` 400 and `minecraft:damage` 0.
+
+**Deviations recorded.** (1) The wear applies to the worn off-hand stack only, not per equipped stack as upstream iterates them. (2) It applies in creative too, where vanilla's `hurtAndBreak` skips infinite materials. (3) The two upstream values are port constants at their defaults, not `ServerConfig` fields. (4) The broken model variant, eat sound and post-eating plant growth are not carried.
+
+**TDD (hosted, red first).** RED run **51667449159** (head `1fbda3e`): fmt `EXIT:0`; unit `EXIT:101` with exactly the 10 designed `E0425` errors from `rooted_boots_wear_matches_upstream` (`ROOTED_BOOTS_MAX_DAMAGE` x1, `ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT` x1, `rooted_boots_damage_after_wear` x4, `rooted_boots_breaks_after_wear` x3); e2e skipped by `needs: ladder` (`E2E_SKIPPED ladder=failure`). Intermediate **51668308642**: fmt `EXIT:1` (rustfmt wanted `current.saturating_add(wear).min(ROOTED_BOOTS_MAX_DAMAGE)` on one line; formatting-only fix). GREEN run **51669314001** (head `13a52d7`): fmt `EXIT:0`, clippy `EXIT:0` **0 warnings**, **98 passed** (97 + 1 new test), native build `EXIT:0`, `CHECK_EXIT=0`, `FITS_EXIT=0`, two package builds byte-identical.
+
+**Hosted proof.** GitHub Actions run **51669314001** success on `test/github-actions-artifacts` (push-triggered, GitHub-hosted `ubuntu-24.04`), pin `ee172b7`, game 26.4.1. Exact lines:
+```
+== Rooted Boots: each replenished food point wears the worn boots 1/400 ==
+carried boots after the replenish: damage 0 -> 0/400
+worn: artifacts:rooted_boots
+worn boots after one replenish: offhand damage 1/400, food 7 -> 8
+worn boots: offhand '{"components":"{\"minecraft:damage\":1}","count":1,"damage":1,"durability_left":399,"item":"artifacts:rooted_boots","max_damage":400,"slot":564}'
+screenshot: rooted-boots-wear.png (the worn boots at damage 1/400 on grass)
+stone floor: food 6 -> 6, offhand damage still 1/400 (no replenish, no wear)
+boots at 399 on grass: offhand '{"item":null,"slot":564}', food 2 -> 3
+```
+Default `PASS` + `EXIT:0`. Inverted SELFTEST `FAIL: selftest: the feature chest is asserted absent (selftest, must fail): observed minecraft:chest[facing=east,type=single,waterlogged=false] at 42	202	45` + `EXIT:1` (the run exits at the first inversion, as every SELFTEST run does; the boots' own `selftest: the rooted boots wear is asserted absent (selftest, must fail)` inversion is written in the same shape after it). Twenty-seven frames (`SHOT_GATE=PASS frames=27`, `screenshot-gate.log`: "screenshot gate: 27 PNG frame(s) captured in the default e2e leg") read-open against their parsed assertions; verdict + hashes in `ports/_shared/evidence/artifacts/shots-51669314001/visual-verdict.txt`, PNGs deleted; 79 residual PNGs from earlier artifacts runs swept to `ports/_shared/evidence/artifacts/shots-swept-hashes.txt` and deleted.
+
+**Package duty (hosted).** `PACKAGE_SIZE=173555`, `PACKAGE_SHA256=1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0`, `BUILD1_SHA256 = BUILD2_SHA256`, `BUILD_CMP=identical`, `CHECK_EXIT=0` (`artifacts 0.2.59 (native-mod, format native-1/ee172b7b26…/4b21053b…, for 26.4.1)`), `FITS_EXIT=0` (`ee172b7  made for`), `SDK_PIN=ee172b7b26ebc080a62d0914363e5e3c4de68c84`; `gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to `ports/artifacts/artifacts.hmod` (`package-deployed.txt`); `verify-sdk-package.py artifacts` -> 1/1 package(s) verified.
+
+**Publish + Cloudflare release validation.** `publish.py artifacts 0.2.59` -> PR **3960** (`https://github.com/horizon-rust/horizon-mods/pull/3960`), title `Update artifacts 0.2.59`, entry versions `['0.2.59', '0.2.58', ...]`, asset 173,555 B sha256 `1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0`. `ports/tools/cf-slice.sh validate-release artifacts 0.2.59`:
+`ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=artifacts version=0.2.59 build=91264137-42dd-4b76-a875-b4f16f7b9777 trigger=push_event outcome=success version_id=c5c9cca1-3451-4275-986a-c6cb78bea636 sha256=1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0 size=173555`
+`BUILD_UUID=91264137-42dd-4b76-a875-b4f16f7b9777`
+`VERSION_ID=c5c9cca1-3451-4275-986a-c6cb78bea636`
+`LIVE_VALIDATION=PASS mod=artifacts version=0.2.59 sha256=1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0 size_bytes=173555`
+`EXIT:0`
+
+**Final gates (all exit 0).** `check-slice.py artifacts --strict --shots`; `check-e2e-logs.py artifacts --strict --shots`; `check-skills.py --notes ports/artifacts --strict`; `check-skills.py --vision` on the report and these notes; `check-skills.py --ci` on the report and these notes; `check-skills.py --cf` on the report and these notes; `verify-sdk-package.py artifacts`.
+
+**Coverage.**
+
+| Family | Evidence |
+|---|---|
+| durability 400 carried (`minecraft:max_damage` 400 + `minecraft:damage` 0) | tested: the off-hand stack reads `max_damage 400`; unit `rooted_boots_wear_matches_upstream` |
+| one point of wear per replenished food point on `#artifacts:rooted_boots_grass` | tested: `worn boots after one replenish: offhand damage 1/400, food 7 -> 8` (`durability_left 399`, slot 564); unit `rooted_boots_wear_matches_upstream` |
+| a carried pair is untouched | tested: `carried boots after the replenish: damage 0 -> 0/400` |
+| a stone floor wears nothing (the differential) | tested: `stone floor: food 6 -> 6, offhand damage still 1/400 (no replenish, no wear)` |
+| breakage at 400 | tested: `boots at 399 on grass: offhand '{"item":null,"slot":564}', food 2 -> 3`; unit `rooted_boots_breaks_after_wear(399, 1)` |
+| the disabled control (no replenish, no wear) | harness `MODE=control` branch (not run by the hosted default+selftest legs) |
+| the eat sound, post-eating plant growth and broken model variant | not carried (no audio readback and no wear-state model surface) |
+
+**Gaps.** The wear is written to the worn off-hand stack only, not per equipped stack as upstream iterates them; it applies in creative too, where vanilla's `hurtAndBreak` would skip; the values are constants at their defaults; the eat sound, post-eating plant growth and broken model variant are not carried. The prior equip-path finding (0.2.55) was not touched by this slice.
+
+## 0.2.60 - Superstitious Hat: one point of wear per kill (superstitioushatwear, 2026-12-25)
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 28 frame(s), sha256 7b94e584de2e1d23ec9edc0815c1b9e8f7fd22d36d28064544e3a1327fb33e85 17348cc9a6e2f142f44e18ed7fb2a7aabed632f548b0d63203e145bca7518be0 dd0b2bd90cd86063d7a7d1cf926fe786e66f63169b4cf65bd1146657afc50186 03357c4e70e2b2ee443f2a5c52f2b36dad2b6243b31aee8a5fb07a56bcbb17cb 1516b5327ee2551ea3fb8f07b1187561dffde6d5de5de23e72bf9abbb6a1e2c0 1562ba24114258e3fcd573efa7b93a1e4acb177cf1ee008481f68a04cef2c91f dc8a8348f0f33c513b1aa543d1a3b0a992d3608d57ee7aa8083d1a03fecf18b1 9d0d69465131980c382af66bc00ed2fab1c3c97a01c98d1e18074be01f70c491 8d317ee42f109e715e979de256a3ca92998f698fb3c3f667e90e0e58cf211380 14d9ba8ec37686a92350c91f7686ea3721700dbfc0d857e4dbd4083fc96b2a91 e17a79e8f45b74925a10b056212b3457cf3eeedb15f58a6a1ca28cdb0cc5ba73 44c92c9fb441aa4bc9a7e6f7b7ffcb25424dd8d069baf69e8759634e3737b0f3 91de1788609d967fae2c4e3a0a83ea023898779fbf723ac6c54565c87502cebe b0098d3bc4b938073254b72abe2dc5504110779da6dcdaa4d0b18ba3c3b85f56 4b56b3767198095e44b963ce41e135d3aeb55ced5259f92d6fd9e669e861b28f cfb214b72f233e5a1e002434830d68fbd90937304e0af2bc53f48eebf5ae49b4 d4040ca0a56fae9e72ce3dcbcebd1edab6fdad7d45c8350cf508721a64c9e4ef 393e99b77ba9b90d8aa65af0b3538b81fd84be295a0bea03c35cfdae962dad8a 939c1e21bd09d0dcabe3edd3bf4ec45125a58112871ad580135af9c0510f8d39 d6842edd22d0472545fa4ea6494c4c2697c6ace52504e1691c4cf44e33c6510b ab908682ed5bf48ef1a953fca4feb2554b751d56da9a7db90c05d9666f3cc173 21f64ab5db79d5736bc9036bd81e15b9ee2f8d625394b83a8226b541d960dff2 738e16c5763e5cdca39f3e06b1c6131e3f444d93c641cf03c7d95ef804b6bded 1dd89a098cdfc4b794419fbfa28c017ad171a2b3dffec740e1fd5d55cd8f1e3c 630301b663ffe874a8191e501d35d7093c651f0e828bd667d695a2da4eae7d10 b179a27c5b7e0380a7b5d2b856a0518fda00c69cd23322149811aeebd7f212c0 fc41e60cba95a37703142d8832ee0c1424dccf9b4457b21a2797a7eb1f294a7a 543ead5a9c68569ddd292d2c75e3b98548a782957c8c1f8f77c1b92f1ccfe03f, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; push-triggered workflow run 51683505865 on test/github-actions-artifacts); single backend: no other backend tried
+
+**Gate.** Log: `ports/_shared/evidence/artifacts-topup/gate-0.2.60.log`. Scoped goal quoted verbatim from the 0.2.59 notes tail `## Next slice` (the Superstitious Hat's wear), with the gap line "The wear (300, 1 per kill) and the broken model variant are not carried (no wear state, deviation 3)". `licence-gate.py artifacts` exit 0 (`MIT status=ported -> dispatchable`); `dispatch-gate.py artifacts` exit 0 (`registry -> OURS on main: publish an Update, never an Add`); `precheck-mod.py artifacts` exit 3 (continuation slice). Registry `main` head re-read 2026-12-25 with `gh`: **0.2.59** (sha256 `1f6c1028d43d1b77efbaadda661ea9fbfe2c01347ecf3ad74c091524d4d325a0`, matching the delivered package), no open `submit/artifacts-*` PR -> **0.2.60 verified unused**. The manifest was already at `ee172b7`/game 26.4.1, so no re-cut was needed; 0.2.59 -> 0.2.60 was the one bump, justified by landed product.
+
+**The artifact, re-derived from the 26.3 branch `14802e85` (MIT) and the 13.2.5 jar.** `ItemConfigs.java:1020-1031, 1374-1386`: `SuperstitiousHat.durability` is a `KillBasedDurabilityCategory(300)` whose `damagePerKill` defaults to **1**. `ModItems.java:193-199` attaches `.damageOnKill(config.durability.damagePerKill)`, which `ArtifactProperties.java:180-182` turns into `DamageOnAttack(itemDamage, false, true, empty)` (`DamageOnAttack.java:17`). `ArtifactHooks.beforeLivingDamaged` (`:68-80`) calls `damageItemsWhenAttacking(entity, source, isKillingBlow)` (`:263-272`), filtering `requireKill` on `newHealth <= 0` and calling `slot.hurtAndBreak(itemDamage)` on every equipped stack of the damage source's attacker. One point of wear per kill, max 300, break at 300.
+
+**Pin surfaces (ee172b7).** `Hooks::mob_died` (`MobDiedEvent { entity, kind, killer, damage_type, weapon }`, fired once per non-cancelled death with `killer = 0` for a command kill), `ServerHost::entity`/`living`, `LivingRef::equipment`/`set_equipment`, `ItemStack::damage`/`set_damage`. No new hook in the pin; this is the first `mob_died` listener in this port.
+
+**Design.** `runtime::SUPERSTITIOUS_HAT_MAX_DAMAGE` (300), `SUPERSTITIOUS_HAT_DAMAGE_PER_KILL` (1), `superstitious_hat_damage_after_wear` (saturating at 300), `superstitious_hat_breaks_after_wear`, plus unit `superstitious_hat_wear_matches_upstream`. Glue: `Hooks::mob_died` reads the killer entity's off-hand stack; when it is the enabled Superstitious Hat it wears one point or empties the slot at the break point (never a spent 300/300 hat). `data/artifacts/horizon/item/superstitious_hat.json` gains `minecraft:max_damage` 300 and `minecraft:damage` 0.
+
+**Deviations recorded.** (1) The wear applies to the worn off-hand stack only, not per equipped stack as upstream iterates them. (2) It applies in creative too, where vanilla's `hurtAndBreak` skips infinite materials. (3) The two upstream values are port constants at their defaults, not `ServerConfig` fields. (4) The broken model variant is not carried (no wear-state model surface). (5) The hook fires on `mob_died` (the completed death) rather than pre-health-write, so a death cancelled by another listener does not wear the hat.
+
+**TDD (hosted, red first).** RED run **51678192053** (head `ec0f031`): fmt `EXIT:0`; unit `EXIT:101` with exactly the 10 designed `E0425` errors from `superstitious_hat_wear_matches_upstream` (`SUPERSTITIOUS_HAT_MAX_DAMAGE` x1, `SUPERSTITIOUS_HAT_DAMAGE_PER_KILL` x2, `superstitious_hat_damage_after_wear` x4, `superstitious_hat_breaks_after_wear` x3); e2e skipped by `needs: ladder` (`E2E_SKIPPED ladder=failure`, `SHOT_GATE=SKIP frames=0`). Intermediates, recorded honestly: **51679629849** (fmt `EXIT:1`: rustfmt wanted `MobDiedEvent` before `ModifierLifetime` in the import list and the `current.saturating_add(wear).min(...)` chain wrapped; formatting-only fix); **51680592322** (`E0382` borrow of moved value `stack` in `mob_died`: fixed by reading `stack.damage()` into `damage` before moving `stack` into `next`, no clone). GREEN run **51683505865** (head `d4152c6`): fmt `EXIT:0`, clippy `EXIT:0` **0 warnings**, **99 passed** (98 before + 1 new test), native build `EXIT:0`, `CHECK_EXIT=0`, `FITS_EXIT=0`, two package builds byte-identical.
+
+**Hosted proof.** GitHub Actions run **51683505865** success on `test/github-actions-artifacts` (push-triggered, GitHub-hosted `ubuntu-24.04`), pin `ee172b7`, game 26.4.1. Exact lines:
+```
+== Superstitious Hat: each kill wears the worn hat 1/300 ==
+carried hat after the kill: damage 0/300
+worn: artifacts:superstitious_hat
+worn hat after the kill: offhand damage 1/300
+worn hat: offhand '{"components":"{\"minecraft:damage\":1}","count":1,"damage":1,"durability_left":299,"item":"artifacts:superstitious_hat","max_damage":300,"slot":564}'
+screenshot: superstitious-hat-wear.png (the worn hat at damage 1/300 after a cow kill)
+kill at hat damage 299: offhand '{"item":null,"slot":564}'
+```
+Default `PASS` + `EXIT:0`. Inverted SELFTEST `FAIL: selftest: the feature chest is asserted absent (selftest, must fail): observed minecraft:chest[facing=south,type=single,waterlogged=false] at 44\t202\t42` + `EXIT:1` (the run exits at the first inversion, the campsite chest, as every SELFTEST run does; the hat's own `selftest: the superstitious hat wear is asserted absent (selftest, must fail)` inversion is written in the same shape after it). Twenty-eight frames (`SHOT_GATE=PASS frames=28`, `screenshot-gate.log`: "screenshot gate: 28 PNG frame(s) captured in the default e2e leg") read-open against their parsed assertions; verdict + hashes in `ports/_shared/evidence/artifacts/shots-51683505865/visual-verdict.txt`, PNGs deleted. Logs mirrored to `ports/_shared/evidence/github-actions-probes/artifacts/run-51683505865/`.
+
+**Package duty (hosted).** `PACKAGE_SIZE=174465`, `PACKAGE_SHA256=6ec077ce5faeedcfbac301fec75d5396d7ca59123ee017a5f4938ec76e39c882`, `BUILD1_SHA256 = BUILD2_SHA256`, `BUILD_CMP=identical`, `CHECK_EXIT=0` (`artifacts 0.2.60 (native-mod, format native-1/ee172b7b26…/4b21053b…, for 26.4.1)`), `FITS_EXIT=0` (`ee172b7  made for`), `SDK_PIN=ee172b7b26ebc080a62d0914363e5e3c4de68c84`; `gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to `ports/artifacts/artifacts.hmod` (`package-deployed.txt`); `verify-sdk-package.py artifacts` -> 1/1 package(s) verified.
+
+CF: pending
+
+**Final gates (all exit 0).** `check-slice.py artifacts --strict --shots`; `check-e2e-logs.py artifacts --strict --shots`; `check-skills.py --notes ports/artifacts --strict`; `check-skills.py --vision` on the report and these notes; `check-skills.py --ci` on the report and these notes; `check-skills.py --cf` on the report and these notes; `verify-sdk-package.py artifacts`.
+
+**Coverage.**
+
+| Family | Evidence |
+|---|---|
+| durability 300 carried (`minecraft:max_damage` 300 + `minecraft:damage` 0) | tested: the off-hand stack reads `max_damage 300`; unit `superstitious_hat_wear_matches_upstream` |
+| one point of wear per kill (attacker's worn off-hand hat) | tested: `worn hat after the kill: offhand damage 1/300` (`durability_left 299`, slot 564); unit `superstitious_hat_wear_matches_upstream` |
+| a carried hat is untouched | tested: `carried hat after the kill: damage 0/300` |
+| breakage at 300 | tested: `kill at hat damage 299: offhand '{"item":null,"slot":564}'`; unit `superstitious_hat_breaks_after_wear(299, 1)` |
+| the disabled control (no wear) | harness `MODE=control` branch (not run by the hosted default+selftest legs) |
+| the broken model variant | not carried (no wear-state model surface) |
+
+**Gaps.** The wear is written to the worn off-hand stack only, not per equipped stack as upstream iterates them; it applies in creative too, where vanilla's `hurtAndBreak` would skip; the values are constants at their defaults; the broken model variant is not carried. `mob_died` fires on the completed death, so a cancelled lethal hit does not wear the hat (deviation 5). The prior equip-path finding (0.2.55) was not touched by this slice.
+
+## Next slice
+
+- **Family:** the Warp Drive's wear - upstream's `TriggerBasedDurabilityCategory(128)` (`ItemConfigs.java:1184-1188`) whose `damagePerActivation` defaults to 1, passed into `EnderPearlHungerCost` (`ModItems.java:438-445`) and applied when a thrown ender pearl is kept. The gap line is the 0.2.38 coverage row "`artifacts:warp_drive` - wear (128), broken model variant, eat sound | not carried | no wear state (deviation 3), no audio readback".
+- **Why it fits the tier:** the pearl-keeping half is already proved in game (0.2.38, `warp_drive-pearl.png` leg), the off-hand wear write is proved twelve times (0.2.48-0.2.60), and the same `ProjectileLaunchEvent`/`use_item` path already resolves the drive's hunger cost. One pure damage rule, one write, no new hook.
+- **In-game assertion:** wear the Warp Drive, throw one ender pearl: `ctl inventory` offhand reads `damage` 1/128 while the pearl is kept; a carried drive is untouched; at damage 127 the next kept pearl empties the off hand (broken); `SELFTEST=1` inverts the damage read to `EXIT:1`.

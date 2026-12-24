@@ -40,9 +40,9 @@ use mod_api::{
     Hooks, HostSide, Identifier, InteractionResult, ItemKey, ItemPart, ItemStack, LevelHost,
     LevelRandomHost, LivingDamagePostEvent, LivingDeathEvent, LivingEntityUseItemFinishEvent,
     LivingFallEvent, LivingIncomingDamageEvent, LivingRef, LivingShieldBlockEvent, LoopContext,
-    LootConditionEvent, ModifierLifetime, PlayerInventoryChangedEvent, PlayerLoggedOutEvent,
-    PlayerRef, PlayerTickPostEvent, ProjectileLaunchEvent, Registrar, RegistrationContext,
-    ServerAboutToStartEvent, ServerHost, Tag, UseItemEvent,
+    LootConditionEvent, MobDiedEvent, ModifierLifetime, PlayerInventoryChangedEvent,
+    PlayerLoggedOutEvent, PlayerRef, PlayerTickPostEvent, ProjectileLaunchEvent, Registrar,
+    RegistrationContext, ServerAboutToStartEvent, ServerHost, Tag, UseItemEvent,
 };
 
 /// The keys the runtime's ids translate to, resolved once at registration.
@@ -1544,6 +1544,46 @@ impl Hooks for Mod {
         );
         let _ = living.set_equipment(&mut *host, EquipmentSlot::OffHand, None);
         Flow::Cancel
+    }
+
+    /// A living entity died (`ArtifactHooks.beforeLivingDamaged` ->
+    /// `damageItemsWhenAttacking` with `isKillingBlow = true`): the attacker's worn
+    /// Superstitious Hat takes `damagePerKill` (1) and breaks at 300. Upstream's
+    /// `DamageOnAttack(1, false, true, empty)` scans every equipped stack of the
+    /// damage source's attacker on the killing blow; the port's one worn slot is
+    /// the off hand. A `/kill` command has no killer (0) and wears nothing, and a
+    /// merely carried hat is not the worn off-hand stack.
+    fn mob_died(&self, host: &mut dyn ServerHost, event: &mut MobDiedEvent<'_>) {
+        if event.killer == 0 {
+            return;
+        }
+        let Some(ids) = IDS.get() else {
+            return;
+        };
+        if !self.state().config.superstitious_hat_enabled {
+            return;
+        }
+        let Some(attacker) = host.entity(event.killer) else {
+            return;
+        };
+        let Some(living) = host.living(attacker) else {
+            return;
+        };
+        let Some(stack) = living.equipment(&*host, EquipmentSlot::OffHand) else {
+            return;
+        };
+        if stack.item() != ids.superstitious_hat {
+            return;
+        }
+        let wear = runtime::SUPERSTITIOUS_HAT_DAMAGE_PER_KILL;
+        let damage = stack.damage();
+        if runtime::superstitious_hat_breaks_after_wear(damage, wear) {
+            let _ = living.set_equipment(host, EquipmentSlot::OffHand, None);
+        } else {
+            let mut next = stack;
+            next.set_damage(runtime::superstitious_hat_damage_after_wear(damage, wear));
+            let _ = living.set_equipment(host, EquipmentSlot::OffHand, Some(next));
+        }
     }
 
     /// A hit is about to land on `event.entity`: cancel a lightning hit on a player whose
