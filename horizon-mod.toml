@@ -10,7 +10,7 @@
 # maintainer approves publishing (campaign ARCHITECTURE.md §8).
 id = "artifacts"
 name = "Artifacts"
-version = "0.2.58"
+version = "0.2.59"
 description = """Twenty-eight artifacts of the original mod's wearable set, worn in the off hand:
 attribute artifacts (Bunny Hoppers, Feral Claws, Crystal Heart, Power Glove, Pocket Piston,
 Steadfast Spikes, Digging Claws, Cloud in a Bottle, Charm of Shrinking, Charm of Sinking), effect
@@ -23,7 +23,7 @@ Skull's fire resistance that wears one point of its 60 durability per fire hit, 
 Necklace's speed after any damage that wears one point of its 500 durability per hit, the Vampiric Glove, which
 absorbs health from landed melee hits and wears one point of its 120 durability per absorption, the Crystal
 Heart, whose +10 max health wears one point of its 600 durability per hurt, the Pickaxe Heater, which smelts mined ores' drops and wears one point of its 256 durability per ore mined,
-the Rooted Boots, which replenish hunger while worn on grass, the Chorus Totem, which
+the Rooted Boots, which replenish hunger while worn on grass and wear one point of their 400 durability per food point restored, breaking at 400, the Chorus Totem, which
 replaces a fatal hit with a random teleport and a heal, the Strider Shoes, which
 cancel hot floor damage, and the Fire Gauntlet, which ignites attacked entities and wears one
 point of its 1500 durability per landed melee attack,

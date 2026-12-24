@@ -2313,6 +2313,28 @@ pub fn after_rooted_boots_eat(food: i32, saturation: f32) -> (i32, f32) {
     (food, saturation)
 }
 
+/// The Rooted Boots' maximum durability (`ItemConfigs.RootedBoots.Durability`,
+/// `super(20 * 20)`, 26.3 branch).
+pub const ROOTED_BOOTS_MAX_DAMAGE: u32 = 400;
+/// The Rooted Boots' wear per replenished food point
+/// (`ItemConfigs.RootedBoots.Durability.damagePerFoodPoint`).
+pub const ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT: u32 = 1;
+
+/// The worn off-hand stack's damage after a replenish, saturating at
+/// [`ROOTED_BOOTS_MAX_DAMAGE`] (`ReplenishHungerOnGrass.Ticker.wornTick` calls
+/// `slot.hurtAndBreak(itemDamage)` after `FoodData.eat`).
+#[must_use]
+pub fn rooted_boots_damage_after_wear(current: u32, wear: u32) -> u32 {
+    current.saturating_add(wear).min(ROOTED_BOOTS_MAX_DAMAGE)
+}
+
+/// Whether a replenish wears the worn stack to its break point
+/// (`ItemStack.hurtAndBreak` empties the slot at max damage).
+#[must_use]
+pub fn rooted_boots_breaks_after_wear(current: u32, wear: u32) -> bool {
+    current.saturating_add(wear) >= ROOTED_BOOTS_MAX_DAMAGE
+}
+
 /// The Chorus Totem's restored health default
 /// (`ItemConfigs.ChorusTotem.healthRestored`).
 pub const CHORUS_TOTEM_HEALTH_RESTORED_DEFAULT: i32 = 9;
@@ -5842,6 +5864,40 @@ mod tests {
             "items.rooted_boots.generateAsLoot",
             &off
         ));
+    }
+
+    #[test]
+    fn rooted_boots_wear_matches_upstream() {
+        // 26.3 ItemConfigs.java:796-825: RootedBoots.durability is a
+        // DurabilityCategory(20 * 20 = 400) whose damagePerFoodPoint defaults to 1.
+        // ModItems.java:636-649 attaches that value to ReplenishHungerOnGrass;
+        // ReplenishHungerOnGrass.Ticker.wornTick calls slot.hurtAndBreak(itemDamage)
+        // after each FoodData.eat(1, 0.5F) replenish. The port's one worn slot is
+        // the off hand; the replenish that wears the last point breaks the stack
+        // (the glue empties the slot, never leaving a spent 400/400 pair).
+        assert_eq!(ROOTED_BOOTS_MAX_DAMAGE, 400);
+        assert_eq!(ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT, 1);
+        assert_eq!(
+            rooted_boots_damage_after_wear(0, ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT),
+            1,
+            "one replenished food point wears one point"
+        );
+        assert_eq!(rooted_boots_damage_after_wear(5, 1), 6);
+        assert_eq!(rooted_boots_damage_after_wear(399, 1), 400);
+        assert_eq!(
+            rooted_boots_damage_after_wear(399, 3),
+            400,
+            "saturates at max damage"
+        );
+        assert!(
+            !rooted_boots_breaks_after_wear(398, 1),
+            "398 + 1 = 399 still has a point left"
+        );
+        assert!(
+            rooted_boots_breaks_after_wear(399, 1),
+            "399 + 1 reaches max damage 400"
+        );
+        assert!(rooted_boots_breaks_after_wear(400, 1));
     }
 
     #[test]

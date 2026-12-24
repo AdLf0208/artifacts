@@ -1097,7 +1097,7 @@ impl Hooks for Mod {
         apply_attributes(host, player, &worn, &config);
         apply_umbrella_weapon(host, ids, player, &config);
         apply_effects(host, player, &worn, &config);
-        apply_rooted_boots(host, player, &worn, &config);
+        apply_rooted_boots(host, ids, player, &worn, &config);
         apply_umbrella_glide(host, ids, player, &worn, &config);
         // The damage hook names the entity as an `i32`; a handle's id is the same number.
         if let Ok(key) = i32::try_from(player.entity().id()) {
@@ -2219,10 +2219,13 @@ fn apply_effects(
 /// `max(1, duration) * 20` ticks and standing on a block of
 /// `#artifacts:rooted_boots_grass`, replenish one food point and its
 /// saturation (`FoodData.eat(1, 0.5F)`), exactly upstream's
-/// `ReplenishHungerOnGrass` worn tick. The sound and the post-eating plant
-/// growth are not carried (notes.md).
+/// `ReplenishHungerOnGrass` worn tick, and wears the worn stack one point per
+/// replenished food point (`slot.hurtAndBreak(ability.itemDamage.get())`,
+/// max 400, breaks at 400). The sound and the post-eating plant growth are not
+/// carried (notes.md).
 fn apply_rooted_boots(
     host: &mut dyn ServerHost,
+    ids: &Ids,
     player: PlayerRef,
     worn: &runtime::Loadout,
     config: &runtime::ServerConfig,
@@ -2278,6 +2281,24 @@ fn apply_rooted_boots(
     let (food, saturation) = runtime::after_rooted_boots_eat(food.level, food.saturation);
     let _ = player.set_food_level(host, food);
     let _ = player.set_saturation(host, saturation);
+    // Upstream wears the equipped stack after the replenish: `hurtAndBreak` one
+    // point per restored food point (max 400). The activation that wears the
+    // last point breaks the stack, so the off hand is emptied rather than left
+    // with a spent 400/400 pair.
+    if let Some(living) = host.living(player.entity())
+        && let Some(stack) = living.equipment(&*host, EquipmentSlot::OffHand)
+        && stack.item() == ids.rooted_boots
+    {
+        let wear = runtime::ROOTED_BOOTS_DAMAGE_PER_FOOD_POINT;
+        let current = stack.damage();
+        if runtime::rooted_boots_breaks_after_wear(current, wear) {
+            let _ = living.set_equipment(&mut *host, EquipmentSlot::OffHand, None);
+        } else {
+            let mut next = stack;
+            next.set_damage(runtime::rooted_boots_damage_after_wear(current, wear));
+            let _ = living.set_equipment(&mut *host, EquipmentSlot::OffHand, Some(next));
+        }
+    }
 }
 
 /// Umbrella: while the wearer is airborne and descending, without slow

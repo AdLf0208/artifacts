@@ -2740,7 +2740,10 @@ ctl wait 100
 carried_after=$(food)
 [ "$carried_after" -le "$carried_before" ] \
     || fail "a carried Rooted Boots replenished hunger ($carried_before -> $carried_after)"
-echo "carried: food $carried_before -> $carried_after (no replenish)"
+carried_boots_damage=$(ctl inventory | jq -r --arg i artifacts:rooted_boots '[.hotbar[], .main[]] | map(select(.item == $i)) | first | .damage // 0')
+[ "$carried_boots_damage" = 0 ] \
+    || fail "a carried Rooted Boots wore on grass: $carried_boots_damage/400"
+echo "carried: food $carried_before -> $carried_after (no replenish), boots damage $carried_boots_damage/400"
 # Worn: one point per 20 ticks (the config's 1 s), so 100 ticks give 5.
 # Drain before wearing: the boots replenish while worn, so a drain after the
 # equip fights the rule (measured run 50537111762: the post-drain read was 13,
@@ -2798,6 +2801,90 @@ if [ "$MODE" != control ] && [ "$SELFTEST" != 1 ]; then
         || fail "the boots replenished off grass ($stone_before -> $stone_after)"
     echo "stone floor: food $stone_before -> $stone_after (no replenish)"
     ctl command "setblock 0 200 0 minecraft:grass_block" >/dev/null
+fi
+
+echo "== Rooted Boots: each replenished food point wears the worn boots 1/400 =="
+# 26.3 ItemConfigs.java:796-825: RootedBoots.durability is a
+# DurabilityCategory(20 * 20 = 400) whose damagePerFoodPoint defaults to 1;
+# ModItems.java:636-649 passes it to ReplenishHungerOnGrass;
+# ReplenishHungerOnGrass.Ticker.wornTick calls slot.hurtAndBreak(itemDamage)
+# after FoodData.eat(1, 0.5F). The carried pair in the inventory is untouched;
+# the worn off-hand stack wears one point per replenish and breaks at 400.
+# Equip on stone so no replenish can land during setup, then stand on grass.
+ctl command "setblock 0 200 0 minecraft:stone" >/dev/null
+clear_all
+ctl give artifacts:rooted_boots 1 >/dev/null \
+    || fail "cannot give the carried boots for the wear phase"
+ctl wait 4
+carried_boots_before=$(ctl inventory | jq -r --arg i artifacts:rooted_boots '[.hotbar[], .main[]] | map(select(.item == $i)) | first | .damage // 0')
+ctl command "setblock 0 200 0 minecraft:grass_block" >/dev/null
+drain_food 13
+ctl wait 40
+carried_boots_after=$(ctl inventory | jq -r --arg i artifacts:rooted_boots '[.hotbar[], .main[]] | map(select(.item == $i)) | first | .damage // 0')
+echo "carried boots after the replenish: damage $carried_boots_before -> $carried_boots_after/400"
+[ "$carried_boots_after" = "$carried_boots_before" ] \
+    || fail "a merely carried Rooted Boots wore on grass: $carried_boots_before -> $carried_boots_after/400"
+ctl command "setblock 0 200 0 minecraft:stone" >/dev/null
+drain_food 13
+wear artifacts:rooted_boots
+[ "$(offhand_max)" = 400 ] \
+    || fail "expected the worn boots at max_damage 400, got $(offhand_max)"
+[ "$(offhand_damage)" = 0 ] \
+    || fail "setup: the freshly worn boots were already worn: $(ctl inventory | jq -rc '.offhand')"
+boots_before=$(food)
+ctl command "setblock 0 200 0 minecraft:grass_block" >/dev/null
+for n in $(seq 1 40); do
+    ctl wait 1
+    [ "$(offhand_damage)" -ge 1 ] && break
+done
+boots_after=$(food)
+boots_damage=$(offhand_damage)
+echo "worn boots after one replenish: offhand damage $boots_damage/400, food $boots_before -> $boots_after"
+if [ "$MODE" = control ]; then
+    [ "$boots_damage" = 0 ] || fail "control: the disabled boots wore on grass: $boots_damage/400"
+    echo "control: the worn boots are off, no wear"
+elif [ "$SELFTEST" = 1 ]; then
+    [ "$boots_damage" = 0 ] \
+        || fail "selftest: the rooted boots wear is asserted absent (selftest, must fail): observed damage $boots_damage/400"
+else
+    [ "$boots_damage" = 1 ] \
+        || fail "expected the worn boots at damage 1/400 after one replenish, got $(ctl inventory | jq -rc '.offhand')"
+    [ "$boots_after" -gt "$boots_before" ] \
+        || fail "the worn boots wore without replenishing food ($boots_before -> $boots_after)"
+    echo "worn boots: offhand '$(ctl inventory | jq -rc '.offhand')'"
+    ctl screenshot "$SHOT_DIR/rooted-boots-wear.png" \
+        || fail "the screenshot leg captured no frame (offscreen)"
+    echo "screenshot: rooted-boots-wear.png (the worn boots at damage 1/400 on grass)"
+    # Off grass: no replenish, therefore no wear (the differential).
+    ctl command "setblock 0 200 0 minecraft:stone" >/dev/null
+    drain_food 15
+    stone_before=$(food)
+    ctl wait 100
+    stone_after=$(food)
+    [ "$(offhand_damage)" = 1 ] \
+        || fail "the worn boots wore off grass (stone): $(ctl inventory | jq -rc '.offhand')"
+    echo "stone floor: food $stone_before -> $stone_after, offhand damage still 1/400 (no replenish, no wear)"
+    # Breakage edge: a pair at 399 breaks on its next replenish, emptying the
+    # off hand (never a spent 400/400 pair), the direct server write.
+    clear_all
+    ctl command "item replace entity @s weapon.offhand with artifacts:rooted_boots[minecraft:damage=399] 1" >/dev/null
+    ctl wait 4
+    [ "$(offhand_item)" = "artifacts:rooted_boots" ] \
+        || fail "setup: the 399 boots are not in the off hand: '$(offhand_item)'"
+    [ "$(offhand_damage)" = 399 ] \
+        || fail "setup: expected the worn boots at damage 399/400, got $(ctl inventory | jq -rc '.offhand')"
+    drain_food 13
+    edge_food=$(food)
+    ctl command "setblock 0 200 0 minecraft:grass_block" >/dev/null
+    for n in $(seq 1 60); do
+        ctl wait 1
+        [ -z "$(offhand_item)" ] && break
+    done
+    [ -z "$(offhand_item)" ] \
+        || fail "the replenish at boots damage 399 did not break them: $(ctl inventory | jq -rc '.offhand')"
+    [ "$(food)" -gt "$edge_food" ] \
+        || fail "the break replenish did not restore food ($edge_food -> $(food))"
+    echo "boots at 399 on grass: offhand '$(ctl inventory | jq -rc '.offhand')', food $edge_food -> $(food)"
 fi
 ctl command "effect clear @s" >/dev/null 2>&1 || true
 clear_all
