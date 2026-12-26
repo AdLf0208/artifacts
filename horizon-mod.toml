@@ -10,7 +10,7 @@
 # maintainer approves publishing (campaign ARCHITECTURE.md §8).
 id = "artifacts"
 name = "Artifacts"
-version = "0.2.61"
+version = "0.2.62"
 description = """Twenty-eight artifacts of the original mod's wearable set, worn in the off hand:
 attribute artifacts (Bunny Hoppers, Feral Claws, Crystal Heart, Power Glove, Pocket Piston,
 Steadfast Spikes, Digging Claws, Cloud in a Bottle, Charm of Shrinking, Charm of Sinking), effect

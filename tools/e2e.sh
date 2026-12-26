@@ -732,6 +732,33 @@ if [ "$MODE" != control ]; then
         || fail "the broken eternal_steak is still in the inventory after the break"
     clear_all
 
+    echo "== Texture overlay: everlasting beef and eternal steak layer the gold outline over vanilla beef (0.2.62) =="
+    # The two icons are the port's own gold outlines (gen_textures.py) layered
+    # over Minecraft's item/beef and item/cooked_beef in the item models; the
+    # package carries no vanilla texture bytes.  The inventory frame shows both
+    # rendered icons; the parsed counts prove both stacks are in the inventory.
+    ctl command "item replace entity @s hotbar.0 with artifacts:everlasting_beef 1" >/dev/null
+    ctl command "item replace entity @s hotbar.8 with artifacts:eternal_steak 1" >/dev/null
+    ctl wait 6
+    [ "$(item_count artifacts:everlasting_beef)" = 1 ] \
+        || fail "the overlay phase did not place one everlasting_beef in the inventory"
+    [ "$(item_count artifacts:eternal_steak)" = 1 ] \
+        || fail "the overlay phase did not place one eternal_steak in the inventory"
+    ctl command "gamemode survival @s" >/dev/null
+    ctl wait 3
+    ctl open-inventory >/dev/null 2>&1 || true
+    ctl wait 4
+    [ "$(ctl screen | jq -r '.screen')" = inventory ] \
+        || fail "open-inventory did not open the inventory for the beef/steak texture frame"
+    ctl screenshot "$SHOT_DIR/beef-steak-overlay.png" \
+        || fail "the beef/steak texture screenshot leg captured no frame (offscreen)"
+    echo "screenshot: beef-steak-overlay.png (inventory hotbar.0 everlasting beef and hotbar.8 eternal steak, gold outline over vanilla beef/cooked beef)"
+    ctl close >/dev/null 2>&1 || true
+    ctl wait 2
+    ctl command "gamemode creative @s" >/dev/null
+    ctl wait 3
+    clear_all
+
     echo "== Eternal Steak: one everlasting beef, cooked three ways =="
     # The jar's and the 26.3 branch's only recipes (runtime census): furnace
     # 200 ticks, smoker 100, campfire 600; each makes one eternal steak and

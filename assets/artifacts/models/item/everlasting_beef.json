@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "artifacts:item/everlasting_beef"
+    "layer0": "minecraft:item/beef",
+    "layer1": "artifacts:item/everlasting_beef"
   }
 }

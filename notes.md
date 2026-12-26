@@ -4644,6 +4644,17 @@ Default `PASS` + `EXIT:0`. Inverted SELFTEST `FAIL: selftest: the feature chest 
 
 **Package duty (hosted).** `PACKAGE_SIZE=175145`, `PACKAGE_SHA256=2808f793c0dd426448ed1c73fcb6b9743161cf5a7a01527ea4ff964606ee4039`, `BUILD1_SHA256 = BUILD2_SHA256`, `BUILD_CMP=identical`, `CHECK_EXIT=0` (`artifacts 0.2.61 (native-mod, format native-1/ee172b7b26…/4b21053b…, for 26.4.1)`), `FITS_EXIT=0` (`ee172b7  made for`), `SDK_PIN=ee172b7b26ebc080a62d0914363e5e3c4de68c84`; `gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed it to `ports/artifacts/artifacts.hmod` (`package-deployed.txt`); `verify-sdk-package.py artifacts` -> 1/1 package(s) verified, including `package matches the tree` and `tests 100 passed, 0 failed`.
 
+**Publish + Cloudflare release validation.** `var/autopilot/changelog-artifacts-0.2.61.txt` names the exact sha256. PR state checked first: `main` = 0.2.60, no open `submit/artifacts-*` PR (PR 4002 merged). `GITHUB_TOKEN=… python3 var/autopilot/publish.py artifacts 0.2.61` -> **NEW PR 4154** (`https://github.com/horizon-rust/horizon-mods/pull/4154`), title `Update artifacts 0.2.61`, entry versions `['0.2.61', '0.2.60', '0.2.59', ...]`, asset 175,145 B sha256 `2808f793c0dd426448ed1c73fcb6b9743161cf5a7a01527ea4ff964606ee4039`.
+`ports/tools/cf-slice.sh validate-release artifacts 0.2.61`:
+`ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=artifacts version=0.2.61 build=c07c4976-03fd-4a83-8c55-7d810c84d542 trigger=push_event outcome=success version_id=c5236a4d-e455-4037-ad7c-27305e3cdd6f sha256=2808f793c0dd426448ed1c73fcb6b9743161cf5a7a01527ea4ff964606ee4039 size=175145`
+`BUILD_UUID=c07c4976-03fd-4a83-8c55-7d810c84d542`
+`VERSION_ID=c5236a4d-e455-4037-ad7c-27305e3cdd6f`
+`LIVE_VALIDATION=PASS mod=artifacts version=0.2.61 sha256=2808f793c0dd426448ed1c73fcb6b9743161cf5a7a01527ea4ff964606ee4039 size_bytes=175145`
+`EXIT:0`
+CF: backend=cloudflare (LIVE_VALIDATION=PASS mod=artifacts version=0.2.61 sha256=2808f793c0dd426448ed1c73fcb6b9743161cf5a7a01527ea4ff964606ee4039 size_bytes=175145; EXIT:0)
+
+**Final gates (all exit 0).** `check-slice.py artifacts --strict --shots`; `check-e2e-logs.py artifacts --strict --shots`; `check-skills.py --notes ports/artifacts --strict`; `check-skills.py --vision` on the report and these notes; `check-skills.py --ci` on the report and these notes; `check-skills.py --cf` on the report and these notes; `verify-sdk-package.py artifacts`.
+
 **Coverage.**
 
 | Family | Evidence |
@@ -4656,6 +4667,79 @@ Default `PASS` + `EXIT:0`. Inverted SELFTEST `FAIL: selftest: the feature chest 
 | the broken model variant | not carried (no wear-state model surface) |
 
 **Gaps.** The wear is written to the worn off-hand stack only, not per equipped stack as upstream iterates them; it applies in creative too, where vanilla's `hurtAndBreak` would skip; the values are constants at their defaults; the broken model variant is not carried. The prior equip-path finding (0.2.55) was not touched by this slice.
+
+## Next slice
+
+- **Family:** the Antidote Vessel's wear - upstream's `TriggerBasedDurabilityCategory(100)` (`ItemConfigs.java:111-127`) whose `damagePerActivation` defaults to 1, passed into `CureEffects` (`ModItems.java:384-392`) and applied (with its 2 s cooldown) after an actual cure in `CureEffects.Ticker.wornTick` (`CureEffects.java:42-68`). The gap line is the 0.2.24 coverage row "`artifacts:antidote_vessel` - wear (100), 2 s cooldown after a cure, piglin-loved, broken model | not carried | no wear state (deviation 3)".
+- **Why it fits the tier:** the cure half is already proved in game (0.2.24, worn vessel caps a 10 s slowness to 5 s), the effect-capping path already runs in `player_tick_post`/`apply_effects` with the worn off-hand vessel, and the off-hand wear write is proved thirteen times (0.2.48-0.2.61). One pure damage rule, one write at the cure point, no new hook.
+- **In-game assertion:** wear the Antidote Vessel, apply a 10 s slowness (`/effect give @s minecraft:slowness 10 0`): `ctl inventory` offhand reads `damage` 1/100 while slowness is capped to 5 s; a carried vessel is untouched; at damage 99 the next cure empties the off hand (broken); `SELFTEST=1` inverts the damage read to `EXIT:1`.
+
+## 0.2.62 - Texture compliance: own gold outlines layered over vanilla beef (texturefix, 2026-12-26)
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 30 frame(s), sha256 ac2fa001c4387951a8dcd9088f34561b2242bf54147193df56cb0d83dbc595dd d2f8cbefa0e64ea4176de58aca01499de394e0ef75c248654ac00e3e66a0e75e 930720868b6013a740c64e3bade2b6c422a192cbc27b9bd70c4d75954aaba9cc a13935d9390b039c97c72a1019808c1531bae802d0fbdbf9bae9421a1384545c 877cf74dedbed35f1bd5348c197737c407f2d9946330a39d35ffac8241578018 64cf641aaa6515e829cdb17a0d8c994139cefdccb9ff4a0f97cf94ae429e6db0 5ea821127bea31985a0b39a3e5f5a5f6724d3b8d7d6aac41b1fa80e8e41ad265 b82b02dc5a7617c9444921d104a5c3cf1b449a683e85fece0234eb931d41f7d2 85ed3c28c01886499618783280c3a95ff2e6c2e81ceacb7af800fb4d879dc18a 2cb7c5b7e525b2f8cff5946daaeb3ca5808d3c2eb23b4c77a446a47550a3a0a1 f0b7036cb8bfb79752db19c36be321c05cc346bcf72a3e8bdfa0edbc3a8203ad 4bac716b366c2c6e31d9f7dab222cf487f28ffb6c7cbfd3e068a798ec9bcdcf8 0b73700e244c4cbb79a701648420aa9ef538aa969cfea0d4b68509311da1a0c6 65501522f63a90929c2a25ffd3237a95891249776205415ec20fc031fb98e0d3 8533b2177491c79cd5f3cc263978506ec350cf0199e3d3d78d2e115962a91a7b 577420c82d66d3731f3e990c9957a8bbc8e023f4d7a19e4cb56fa90856be9af8 5173bcaaa69268692c9dd715919811de6a2f1e23446c2c9ed9ca4071fc8f95be 19565ebe6c241df3f819aaff5a33a7af7dc1be4c12c4d49c7d69afc754cb8826 dca82e22373f9301b618248b51b5bd4cbb46da0150f8e104ce0f8cdffa42fc31 cc4ba32c56ce9da9d9ea7b3bb61435190398dad3c5db9c564b6a84f9d5bbf3a7 84e1bcc2b90863f50ffd7585b3facb82219c79101f5a636bf8867e0cab6d4791 ae79df1644b8821fa68474a5eb630a156c925d2dd98f5e2ad209d3b5078c1128 ec691f17c277839557a4cb1796511c139d83132addbc2bf62f1af4a1021633bf d64dd38be50bb2bc90739263ef9a03796d64aed2787990d51b65f0ba95f7be85 1220a3d62dbc817e3ab33a5b0ef7ca224ff68912cff51d92338b5f8a9cd123d6 92d969d5a22803e28bf283a0f6d998d1a15c6bed4852fc9e5b6cedca950c56b0 797ad5a3c3245d6f9c0796eb567f011d6039bb6232c27799f9664988ea6f16bd 74182668e91e3af3cf5bbe9f3415c2152c7c4d88039628ee0c78216a4bd43373 0071ece602d404c1792b84f85ac83e273e0c52bc2bb6ef7e51735c9ca17d953c cb7f0a1eccba5f3ceab2b0c14e19908dabc4d0af85994e1bccffa79564ab1915, verdict recorded, PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full override=--backend runner_label=ubuntu-24.04; push-triggered GitHub Actions workflow run 51981278948 on test/github-actions-artifacts @ 25af9be); single backend: no other backend tried
+
+**Gate.** Log: `ports/_shared/evidence/artifacts-topup/gate-0.2.62.log`. `licence-gate.py artifacts` exit 0 (`artifacts: MIT  status=ported -> dispatchable`); `dispatch-gate.py artifacts` exit 0 (`registry -> OURS on main (status=ported): publish an Update, never an Add`); `precheck-mod.py artifacts` exit 3 (continuation slice). Registry `main` head re-read 2026-12-26 with `gh`: **0.2.60** (`versions ['0.2.60', '0.2.59', '0.2.58', '0.2.56', '0.2.55']`); PR **#4154** `Update artifacts 0.2.61` OPEN (head `submit/artifacts-0.2.61` @ `e1f0441d471df0be950abfb3a87372139f0e1907`, `mergedAt: null`) -> **0.2.62 verified unused**. The manifest was already at `ee172b7`/game 26.4.1, so no re-cut was needed; 0.2.61 -> 0.2.62 was the one bump, justified by the texture fix.
+
+**Reviewer block on PR #4154 (NikitaMGrimm, 2026-12-26T11:55:36Z).** `assets/artifacts/textures/item/everlasting_beef.png` was the game's `item/beef.png` with a gold outline (all 108 vanilla pixels unchanged); `eternal_steak.png` was the game's `item/cooked_beef.png` with the same outline (all 105 vanilla pixels unchanged). Fix asked: keep only the gold outline on a transparent background and layer it over `minecraft:item/beef` / `minecraft:item/cooked_beef` in the item model (`layer0` the game's texture, `layer1` your outline), or draw own meat; scan the whole assets tree; when adding the new version remove the 0.2.61 record because that package contains the offending textures. The auto-check comment (github-actions[bot], 2026-12-26T11:14:00Z) had flagged "Some images resemble Minecraft textures".
+
+**Texture fix (overlay route).** `tools/gen_textures.py` draws the port's own gold outline only (35 opaque pixels each on a transparent background, four-shade gold palette `#ce6900`/`#e49f25`/`#ffe95a`/`#ffffe4`) from literal 16x16 grids with the Python standard library only, and writes the two item models; `python3 tools/gen_textures.py --check` -> `gen_textures.py --check: 4 own files match the generator` (exit 0). New files:
+- `assets/artifacts/textures/item/everlasting_beef.png`: 143 opaque pixels (108 vanilla beef + 35 outline) -> 35 opaque pixels (outline only); 229 B sha256 `e09c60e54059d7fa32cfb152f441acc200db60dd286b6c408f2832c300117650` -> 152 B sha256 `49b305de75d910f1ce5b1074a4ed6d25a7f031c3510e2c8e741c4ad64ab30d29`.
+- `assets/artifacts/textures/item/eternal_steak.png`: 140 opaque pixels (105 vanilla cooked_beef + 35 outline) -> 35 opaque pixels (outline only); 230 B sha256 `9d831710b8d0bab5d1f84773adac83c4bb762acb862f5c27637949e7fdef4510` -> 146 B sha256 `39e1efd2ebd7678974751fbed2120f7efa8a5da4604b755ff528ad350877c612`.
+- `assets/artifacts/models/item/everlasting_beef.json`: `layer0` `minecraft:item/beef`, `layer1` `artifacts:item/everlasting_beef` (parent `minecraft:item/generated`).
+- `assets/artifacts/models/item/eternal_steak.json`: `layer0` `minecraft:item/cooked_beef`, `layer1` `artifacts:item/eternal_steak`.
+- `tools/check_vanilla_textures.py`: whole-tree/package derivation scanner (exact RGBA/RGB, alpha shape, palette bijection/dihedral recolour, 16x16 recolour+cyclic shift, partial recolour/overlay, every 16x16 crop window of every vanilla texture).
+- `tools/e2e.sh`: new phase captures `beef-steak-overlay.png` in the same default e2e leg (survival inventory open, hotbar.0 everlasting beef, hotbar.8 eternal steak; parsed inventory counts assert one of each), 30 frames total.
+- `README.md`: version 0.2.62 and the overlay note; `horizon-mod.toml` / `Cargo.toml`: version 0.2.62 (Rust source unchanged, 100 tests).
+
+**Whole-assets scan.** Negative control on the 0.2.61 tree (`ports/_shared/evidence/artifacts/texture-compliance-0.2.61-negative.log`, exit 1): `partial recolour / overlay (dihedral, acc>=0.80, adj>=0.75): 2 matches` — `item/eternal_steak.png overlay(acc=0.863,adj=0.750) <- item/cooked_beef.png`, `item/everlasting_beef.png overlay(acc=0.863,adj=0.755) <- item/beef.png`; registry `texture_review.py` on the 0.2.61 package (`texture-review-registry-0.2.61-negative.log`, exit 42): `assets/artifacts/textures/item/eternal_steak.png (partial) ~ item/cooked_beef.png`, `assets/artifacts/textures/item/everlasting_beef.png (partial) ~ item/beef.png`. Final 0.2.62 tree (`ports/_shared/evidence/artifacts/texture-compliance-0.2.62-final.log`, exit 0):
+```
+vanilla textures: 4010   artifacts textures: 33
+exact RGBA/RGB matches: 0; alpha-mask-only shape coincidences (RGB unrelated): 0
+palette-bijection / dihedral recolour matches: 0
+16x16 recolour+cyclic-shift/dihedral: 0 candidates -> 0 matches
+partial recolour / overlay (dihedral, acc>=0.80, adj>=0.75): 0 matches
+crops (all vanilla dirs): 6484253 16x16 windows -> 0 matches
+PASS: zero vanilla-derived textures (exact, recolour, shift, overlay, crop)
+```
+Package check (`check_vanilla_textures.py --package ports/artifacts/artifacts.hmod --crops`): `package artifacts.hmod: 33 textures byte-identical to the tree`, 0 matches, PASS. Registry `texture_review.py` on the delivered 0.2.62 package (`texture-review-registry-0.2.62.log`): `No matching Minecraft textures found.` (exit 0).
+
+**TDD.** No red run was needed for this asset-only slice (no Rust source changed; the two textures are drawn by the generator and verified by `--check`, the whole-tree scan and the package listing; the full e2e harness ran unchanged with the new overlay frame).
+
+**Hosted proof (run 51981278948).** GitHub Actions success on `test/github-actions-artifacts` (push-triggered, GitHub-hosted `ubuntu-24.04`, head `25af9be46c4a149e414635bafc0c62ee94e503bb`), pin `ee172b7`, game 26.4.1. Exact lines from `e2e-human.log`:
+```
+== Texture overlay: everlasting beef and eternal steak layer the gold outline over vanilla beef (0.2.62) ==
+{"ok":true,"ticks":1259}
+{"ok":true,"ticks":1263}
+{"ok":true,"ticks":1267}
+{"height":720,"ok":true,"width":1280}
+screenshot: beef-steak-overlay.png (inventory hotbar.0 everlasting beef and hotbar.8 eternal steak, gold outline over vanilla beef/cooked beef)
+{"ok":true,"ticks":1270}
+{"ok":true,"ticks":1274}
+```
+Default `PASS` + `EXIT:0`; inverted SELFTEST `FAIL: selftest: the feature chest is asserted absent (selftest, must fail): observed minecraft:chest[facing=south,type=single,waterlogged=false] at 44	202	42` + `EXIT:1`. `SHOT_GATE=PASS frames=30` (`screenshot-gate.log`: "screenshot gate: 30 PNG frame(s) captured in the default e2e leg"). All 30 frames were read-open with the native image-reading `read` tool and agree with the parsed assertions; `beef-steak-overlay.png` shows the open inventory with hotbar.0 holding the red everlasting beef with the gold outline and hotbar.8 the brown eternal steak with the gold outline, both over the game's beef/cooked_beef sprites (verdict + hashes in `ports/_shared/evidence/artifacts/shots-51981278948/visual-verdict.txt`, manifest `shots-manifest.txt`; all PNGs deleted locally, zero residual).
+
+**Package duty (hosted).** `PACKAGE_SIZE=175160`, `PACKAGE_SHA256=b96a432120d2c06b921aed46449ff4006f80e4f5a26c9454e0978bda52d2d650`, `BUILD1_SHA256 = BUILD2_SHA256`, `BUILD_CMP=identical`, `CHECK_EXIT=0` (`artifacts 0.2.62 (native-mod, format native-1/ee172b7b26…/4b21053b…, for 26.4.1)`), `FITS_EXIT=0` (`ee172b7  made for`), `SDK_PIN=ee172b7b26ebc080a62d0914363e5e3c4de68c84`; `gh-slice.sh mirror` verified it against `package-manifest.txt` and deployed `ports/artifacts/artifacts.hmod` (`package-deployed.txt`); `verify-sdk-package.py artifacts` -> `1/1 package(s) verified` (`package matches the tree`, `tests 100 passed, 0 failed`, `clippy 0 warning(s)`).
+
+**Publish + record cleanup + Cloudflare release validation.** `var/autopilot/changelog-artifacts-0.2.62.txt` names the exact sha256. PR state checked first: `main` = 0.2.60, PR #4154 OPEN. `GITHUB_TOKEN=… python3 var/autopilot/publish.py artifacts 0.2.62` -> **UPDATED PR #4154** (`https://github.com/horizon-rust/horizon-mods/pull/4154`), title `Update artifacts 0.2.62`, asset `artifacts.hmod` 175,160 B sha256 `b96a432120d2c06b921aed46449ff4006f80e4f5a26c9454e0978bda52d2d650`; the branch entry's 0.2.61 `[[versions]]` record was then removed per the review (newest-first kept, nothing else touched), final versions `['0.2.62', '0.2.60', '0.2.59', '0.2.58', '0.2.56', '0.2.55', ...]`. PR body rewritten and a comment posted.
+CF_PENDING
+
+**Final gates (all exit 0).** `check-slice.py artifacts --strict --shots`; `check-e2e-logs.py artifacts --strict --shots`; `check-skills.py --notes ports/artifacts --strict`; `check-skills.py --vision` on the report and these notes; `check-skills.py --ci` on the report and these notes; `check-skills.py --cf` on the report and these notes; `verify-sdk-package.py artifacts`.
+
+**Coverage.**
+
+| Family | In 0.2.61 | Evidence |
+|---|---|---|
+| `item/everlasting_beef.png` = vanilla `item/beef.png` + gold outline (all 108 vanilla pixels unchanged) | 1 vanilla-derived texture | **tested**: own outline only (35 opaque pixels, transparent background), model `layer0 minecraft:item/beef` + `layer1 artifacts:item/everlasting_beef`; `gen_textures.py --check` exit 0; old sha `e09c60e5…` -> new `49b305de…`; scanner 0 matches; registry `texture_review.py` clean; `beef-steak-overlay.png` read-open shows the gold-outlined beef over the vanilla sprite |
+| `item/eternal_steak.png` = vanilla `item/cooked_beef.png` + gold outline (all 105 vanilla pixels unchanged) | 1 vanilla-derived texture | **tested**: own outline only (35 opaque pixels, transparent background), model `layer0 minecraft:item/cooked_beef` + `layer1 artifacts:item/eternal_steak`; old sha `9d831710…` -> new `39e1efd2…`; scanner 0 matches; registry `texture_review.py` clean; `beef-steak-overlay.png` read-open shows the gold-outlined steak over the vanilla sprite |
+| whole `assets/` tree scan vs 26.4.1 vanilla (33 textures, 4,010 vanilla, 6,484,253 crop windows) | not scanned before | **tested**: `check_vanilla_textures.py --crops-all` exit 0 `PASS: zero vanilla-derived textures`; old 0.2.61 negative control flags the two (exit 1); registry `texture_review.py` on the package `No matching Minecraft textures found.` exit 0 |
+| PR #4154 record cleanup (remove the 0.2.61 `[[versions]]` record) | 0.2.61 record present | **tested**: branch entry versions `['0.2.62', '0.2.60', '0.2.59', ...]` verified via GitHub API and PR diff; 0.2.61 removed; no other entry field touched |
+| all other items' textures and the carried content | unchanged | unchanged: not touched; the scan found no other vanilla-derived texture |
+
+**Deleted after verdict + hashes.** All 30 PNGs under `ports/_shared/evidence/artifacts/shots-51981278948/` (hashes and per-frame verdicts recorded as text in `visual-verdict.txt`, manifest in `shots-manifest.txt`); zero PNGs remain under `ports/_shared/evidence/artifacts/`.
 
 ## Next slice
 
