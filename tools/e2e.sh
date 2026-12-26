@@ -3337,6 +3337,67 @@ if [ "$MODE" != control ]; then
     fi
 fi
 
+echo "== Power Glove: melee attacks wear the worn glove 1 per attack (0.2.61) =="
+# Upstream: PowerGlove.durability = AttackBasedDurabilityCategory(1500)
+# (ItemConfigs.java:783-794), damagePerAttack defaults to 1
+# (ItemConfigs.java:1358-1372), ModItems.java:468-474 damageOnMeleeAttack, and
+# ArtifactHooks.damageItemsWhenAttacking (:263-272) hurts every equipped stack
+# carrying the component on a melee hit. The port's worn slot is the off hand,
+# so a landed hit wears the worn glove by one and the hit at 1499 breaks it.
+if [ "$MODE" != control ]; then
+    heal_full
+    clear_all
+    ctl give artifacts:power_glove 1 >/dev/null || fail "cannot give the power glove"
+    ctl wait 4
+    hold_item artifacts:power_glove
+    attack_gauntlet_cow "held glove"
+    ctl wait 8
+    held_dmg=$(ctl inventory | jq -r '.held.damage // 0')
+    echo "attack with glove held (not worn): held damage $held_dmg/1500, held '$(ctl inventory | jq -rc '.held')'"
+    [ "$held_dmg" = 0 ] \
+        || fail "a merely held Power Glove wore on attack: damage $held_dmg/1500, expected 0"
+    wear artifacts:power_glove
+    [ "$(offhand_max)" = 1500 ] \
+        || fail "the worn glove's max damage is $(offhand_max), expected 1500"
+    [ "$(offhand_damage)" = 0 ] \
+        || fail "setup: freshly worn glove already shows damage $(offhand_damage)/1500"
+    for i in 1 2 3; do
+        attack_gauntlet_cow "worn glove swing $i"
+        ctl wait 8
+    done
+    worn_dmg=$(offhand_damage)
+    echo "three worn-glove attacks: offhand damage $worn_dmg/1500, offhand '$(ctl inventory | jq -rc '.offhand')'"
+    if [ "$SELFTEST" = 1 ]; then
+        [ "$worn_dmg" != 3 ] \
+            || fail "selftest: the power glove wear is asserted absent (selftest, must fail): observed damage $worn_dmg/1500"
+    else
+        [ "$worn_dmg" = 3 ] \
+            || fail "expected worn power glove damage 3/1500 after 3 attacks, got $worn_dmg"
+        ctl screenshot "$SHOT_DIR/power-glove-wear.png" \
+            || fail "the screenshot leg captured no frame (offscreen)"
+        echo "screenshot: power-glove-wear.png (the glove worn after three attacks, damage 3/1500)"
+        # Break edge: the hit at 1499 wears the last point and empties the off
+        # hand, never leaving a spent 1500/1500 stack.
+        clear_all
+        give_reply=$(ctl command "give @s artifacts:power_glove[minecraft:damage=1499] 1" 2>&1) || true
+        echo "give worn glove: $give_reply"
+        ctl wait 4
+        hold_item artifacts:power_glove
+        [ "$(ctl inventory | jq -r '.held.damage // 0')" = 1499 ] \
+            || fail "setup: expected held glove at damage 1499/1500, got $(ctl inventory | jq -rc '.held')"
+        use_item
+        ctl wait 6
+        [ "$(offhand_item)" = "artifacts:power_glove" ] \
+            || fail "setup: right-click did not wear the 1499 glove: off hand '$(offhand_item)'"
+        attack_gauntlet_cow "breaking swing"
+        ctl wait 8
+        echo "attack at damage 1499: offhand '$(ctl inventory | jq -rc '.offhand')'"
+        [ -z "$(offhand_item)" ] \
+            || fail "the attack at damage 1499 did not break the glove: offhand '$(offhand_item)' damage $(offhand_damage)/1500"
+        clear_all
+    fi
+fi
+
 echo "== Withered Bracelet: a melee hit withers the target while worn =="
 # 26.3 ModItems.java:538-554 + AttackEffect.onLivingHurt: a melee hurt from a
 # wearer carrying ATTACK_EFFECTS rolls witherChance (default 0.3) and adds

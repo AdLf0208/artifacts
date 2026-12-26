@@ -1295,6 +1295,26 @@ impl Hooks for Mod {
                 let _ = living.set_equipment(host, EquipmentSlot::OffHand, Some(next));
             }
         }
+        // Power Glove: `PowerGlove.durability` is an
+        // `AttackBasedDurabilityCategory(1500)` worn by `damageOnMeleeAttack`
+        // (`damagePerAttack` default 1, `ItemConfigs.java:783-794` and
+        // `:1358-1372`); `ArtifactHooks.damageItemsWhenAttacking` (`:263-272`)
+        // hurts the stack carrying the component on every landed melee hit.
+        // The hit that wears the last point breaks it: the slot is emptied,
+        // never left with a spent 1500/1500 glove.
+        if config.power_glove_enabled && stack.item() == ids.power_glove {
+            let wear = runtime::POWER_GLOVE_DAMAGE_PER_ATTACK;
+            if runtime::power_glove_breaks_after_attack(stack.damage(), wear) {
+                let _ = living.set_equipment(&mut *host, EquipmentSlot::OffHand, None);
+            } else {
+                let mut next = stack.clone();
+                next.set_damage(runtime::power_glove_damage_after_attack(
+                    stack.damage(),
+                    wear,
+                ));
+                let _ = living.set_equipment(&mut *host, EquipmentSlot::OffHand, Some(next));
+            }
+        }
         if config.vampiric_glove_enabled
             && stack.item() == ids.vampiric_glove
             && let (Ok(target), Ok(attacker)) = (

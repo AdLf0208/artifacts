@@ -7,7 +7,7 @@
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "artifacts"
-version = "0.2.60"
+version = "0.2.61"
 edition = "2024"
 license = "MIT"
 description = "Artifacts for Horizon: artifacts worn in the off hand grant their upstream attribute and damage effects"

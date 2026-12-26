@@ -597,6 +597,17 @@ pub const FIRE_GAUNTLET_MAX_DAMAGE: u32 = 1500;
 /// carrying the component on every melee hit.
 pub const FIRE_GAUNTLET_DAMAGE_PER_ATTACK: u32 = 1;
 
+/// The Power Glove's durability (`PowerGlove.durability` is an
+/// `AttackBasedDurabilityCategory(1500)`, `ItemConfigs.java:783-794` at :789),
+/// carried as `minecraft:max_damage`.
+pub const POWER_GLOVE_MAX_DAMAGE: u32 = 1500;
+/// Durability lost per landed melee attack (`damagePerAttack`, the one-argument
+/// `AttackBasedDurabilityCategory`'s default 1, `ItemConfigs.java:1358-1372`):
+/// `ModItems.java:468-474` declares `damageOnMeleeAttack`, and
+/// `ArtifactHooks.damageItemsWhenAttacking` (`:263-272`) hurts the stack
+/// carrying the component on every melee hit.
+pub const POWER_GLOVE_DAMAGE_PER_ATTACK: u32 = 1;
+
 /// The damage type tag upstream's Shock Pendant protects against
 /// (`ModItems.java:286-292`). 26.3's `#minecraft:is_lightning` holds exactly
 /// this one entry.
@@ -1236,6 +1247,20 @@ pub fn fire_gauntlet_damage_after_attack(current: u32, wear: u32) -> u32 {
 #[must_use]
 pub fn fire_gauntlet_breaks_after_attack(current: u32, wear: u32) -> bool {
     current.saturating_add(wear) >= FIRE_GAUNTLET_MAX_DAMAGE
+}
+
+/// The Power Glove's damage after `wear` more points, saturating at
+/// [`POWER_GLOVE_MAX_DAMAGE`].
+#[must_use]
+pub fn power_glove_damage_after_attack(current: u32, wear: u32) -> u32 {
+    current.saturating_add(wear).min(POWER_GLOVE_MAX_DAMAGE)
+}
+
+/// Whether `wear` more points reach the Power Glove's break point: the glue
+/// empties the worn slot at max damage, never leaving a spent 1500/1500 glove.
+#[must_use]
+pub fn power_glove_breaks_after_attack(current: u32, wear: u32) -> bool {
+    current.saturating_add(wear) >= POWER_GLOVE_MAX_DAMAGE
 }
 
 /// Shock Pendant retaliation durability (26.3 `ItemConfigs.java:880-903`):
@@ -4781,6 +4806,42 @@ mod tests {
         // Its switch and its value are the config's, like every other artifact.
         let off = parse_config("power_glove_enabled = false\n");
         assert!(!effect(&attribute_effects(&worn, &off), "minecraft:attack_damage").present);
+    }
+
+    #[test]
+    fn power_glove_wear_matches_upstream() {
+        // 26.3 ItemConfigs.java:783-794: PowerGlove.durability is an
+        // AttackBasedDurabilityCategory(1500) (:789); ItemConfigs.java:1358-1372:
+        // the one-argument constructor delegates damagePerAttack = 1;
+        // ModItems.java:468-474 declares damageOnMeleeAttack(damagePerAttack),
+        // which ArtifactProperties.java:176-178 turns into DamageOnAttack(1,
+        // true, false, empty), and ArtifactHooks.damageItemsWhenAttacking
+        // (:263-272) hurts every equipped stack carrying the component on a
+        // melee hit. The port's one worn slot is the off hand, and the hit that
+        // wears the last point breaks the stack (the glue empties the slot,
+        // never leaving a spent 1500/1500 glove).
+        assert_eq!(POWER_GLOVE_MAX_DAMAGE, 1500);
+        assert_eq!(POWER_GLOVE_DAMAGE_PER_ATTACK, 1);
+        assert_eq!(
+            power_glove_damage_after_attack(0, POWER_GLOVE_DAMAGE_PER_ATTACK),
+            1,
+            "one melee attack wears one point"
+        );
+        assert_eq!(power_glove_damage_after_attack(2, 1), 3);
+        assert_eq!(power_glove_damage_after_attack(1499, 1), 1500);
+        assert_eq!(
+            power_glove_damage_after_attack(1499, 5),
+            1500,
+            "saturates at max damage"
+        );
+        assert!(
+            !power_glove_breaks_after_attack(1498, 1),
+            "1498 + 1 = 1499 still has a point left"
+        );
+        assert!(
+            power_glove_breaks_after_attack(1499, 1),
+            "1499 + 1 reaches max damage 1500"
+        );
     }
 
     #[test]
